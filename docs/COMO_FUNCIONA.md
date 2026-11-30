@@ -1,6 +1,6 @@
 # Cómo funciona MusicMatch (explicado fácil)
 
-Esta guía cuenta qué hace cada parte del proyecto y por qué la necesitamos. Si quieres el detalle técnico, mira los demás archivos de [`docs/`](./).
+Esta guía cuenta qué hace cada parte del proyecto y por qué la necesitamos. Si quieres el detalle técnico, mira los demás archivos de [`docs/`](./), sobre todo [`03_arquitectura.md`](03_arquitectura.md) (flujos paso a paso) y [`06_spotify_y_jam.md`](06_spotify_y_jam.md) (qué se lee de Spotify).
 
 ## La idea en una frase
 
@@ -90,6 +90,8 @@ Al entrar, el backend te da una "llave" secreta que el navegador guarda en una c
 - No reproduce música ni controla Spotify. La Jam la crea cada uno en la app oficial de Spotify; nosotros solo compartimos el enlace.
 - No muestra tus gustos a desconocidos: solo a quien está en tu sala.
 - En modo desarrollo de Spotify solo pueden entrar con Spotify hasta 5 personas apuntadas en el panel de la app. Los demás pueden usar correo y contraseña.
+- Si Spotify dice que no (por ejemplo, porque esa persona no está apuntada en la app), la app lo avisa y ofrece entrar con correo.
+- Ojo: las reglas de Spotify limitan crear métricas a partir de lo que escucha cada usuario, y el Match hace justo eso. Por eso la app se queda en modo desarrollo, para uso entre amigos, hasta revisar esas reglas. Más detalle en [`12_decisiones_y_riesgos.md`](12_decisiones_y_riesgos.md).
 
 ## Cómo se arranca
 
