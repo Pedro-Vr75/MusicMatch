@@ -8,6 +8,7 @@ import { checkOrigin } from './middleware/origin.js'
 import { authRouter } from './routes/auth.js'
 import { healthRouter } from './routes/health.js'
 import { preferencesRouter } from './routes/preferences.js'
+import { roomsRouter } from './routes/rooms.js'
 import { usersRouter } from './routes/users.js'
 
 // Crea la aplicación Express sin ponerla a escuchar.
@@ -26,6 +27,7 @@ export function createApp() {
   app.use('/api/auth', authRouter)
   app.use('/api/users', usersRouter)
   app.use('/api/preferences', preferencesRouter)
+  app.use('/api/rooms', roomsRouter)
 
   // Cualquier ruta /api que no exista devuelve 404 en JSON.
   app.use('/api', (_req, _res, next) => next(notFound('Ruta no encontrada')))

@@ -13,6 +13,7 @@ import {
   verifyPassword,
 } from '../services/auth.js'
 import { loginSchema, registerSchema } from '../validators/auth.js'
+import { disconnectSession } from '../realtime/emitter.js'
 
 export const authRouter = Router()
 
@@ -63,6 +64,7 @@ authRouter.post('/login', authLimiter, async (req, res) => {
 
 authRouter.post('/logout', async (req, res) => {
   if (req.sessionToken) await deleteSession(req.sessionToken)
+  if (req.sessionId) disconnectSession(req.sessionId) // corta también el tiempo real
   res.clearCookie(SESSION_COOKIE, sessionCookieOptions())
   res.status(204).end()
 })

@@ -11,6 +11,8 @@ export default defineConfig({
     // Así el navegador ve un solo origen y luego las cookies de sesión funcionan sin CORS.
     proxy: {
       '/api': 'http://127.0.0.1:3000',
+      // Socket.IO (chat y votos en tiempo real) usa WebSocket.
+      '/socket.io': { target: 'http://127.0.0.1:3000', ws: true },
     },
   },
 })

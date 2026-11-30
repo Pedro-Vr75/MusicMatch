@@ -12,6 +12,7 @@ export function Layout() {
         <nav aria-label="Principal">
           {user ? (
             <>
+              <NavLink to="/salas">Salas</NavLink>
               <NavLink to="/gustos">Mis gustos</NavLink>
               <NavLink to="/perfil">{user.username}</NavLink>
             </>

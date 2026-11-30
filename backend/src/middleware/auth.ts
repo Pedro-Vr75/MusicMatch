@@ -10,6 +10,7 @@ export const loadSession: RequestHandler = async (req, _res, next) => {
     if (found) {
       req.user = found.user
       req.sessionToken = token
+      req.sessionId = found.sessionId
     }
   }
   next()

@@ -4,6 +4,7 @@ import { prisma } from '../lib/prisma.js'
 import { currentUser, requireAuth } from '../middleware/auth.js'
 import { SESSION_COOKIE, sessionCookieOptions, toPublicUser, verifyPassword } from '../services/auth.js'
 import { deleteMeSchema, updateMeSchema } from '../validators/auth.js'
+import { disconnectUser } from '../realtime/emitter.js'
 
 export const usersRouter = Router()
 usersRouter.use(requireAuth)
@@ -32,6 +33,7 @@ usersRouter.delete('/me', async (req, res) => {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Contraseña incorrecta')
   }
   await prisma.user.delete({ where: { id: me.id } })
+  disconnectUser(me.id)
   res.clearCookie(SESSION_COOKIE, sessionCookieOptions())
   res.status(204).end()
 })

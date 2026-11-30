@@ -6,6 +6,7 @@ declare global {
       /** Usuario con sesión iniciada. Lo rellena el middleware loadSession. */
       user?: PublicUser
       sessionToken?: string
+      sessionId?: string
     }
   }
 }
