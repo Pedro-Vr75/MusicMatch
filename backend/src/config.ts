@@ -5,6 +5,10 @@ import { z } from 'zod'
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
+  DATABASE_URL: z.string().url(),
+  // Orígenes (URL del frontend) que pueden hacer peticiones con cookies. Separados por comas.
+  FRONTEND_ORIGIN: z.string().default('http://127.0.0.1:5173,http://localhost:5173'),
+  SESSION_TTL_DAYS: z.coerce.number().int().positive().default(30),
   // Interruptor de la integración con Spotify. Apagado por defecto:
   // la app tiene que funcionar entera sin Spotify.
   SPOTIFY_ENABLED: z
@@ -13,5 +17,12 @@ const envSchema = z.object({
     .transform((v) => v === 'true'),
 })
 
-export const config = envSchema.parse(process.env)
+const parsed = envSchema.parse(process.env)
+
+export const config = {
+  ...parsed,
+  isProduction: parsed.NODE_ENV === 'production',
+  isTest: parsed.NODE_ENV === 'test',
+  allowedOrigins: parsed.FRONTEND_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean),
+}
 export type Config = typeof config

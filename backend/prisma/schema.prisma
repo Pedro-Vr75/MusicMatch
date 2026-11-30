@@ -1,0 +1,65 @@
+// Modelo de datos de MusicMatch. Después de cambiarlo:
+//   npm run db:migrate -w backend -- --name describe_el_cambio
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  // Necesario para que TypeScript con "module": "NodeNext" encuentre los archivos.
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions    Session[]
+  preferences MusicPreference[]
+}
+
+// Sesión de inicio de sesión. El navegador guarda un token aleatorio en una cookie
+// HttpOnly y aquí guardamos solo su hash SHA-256: si alguien leyera la base de datos
+// no podría usar las sesiones.
+model Session {
+  id        String   @id // hash del token
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+enum PreferenceType {
+  ARTIST
+  TRACK
+}
+
+enum PreferenceSource {
+  MANUAL
+  SPOTIFY
+}
+
+model MusicPreference {
+  id             String           @id @default(uuid())
+  userId         String
+  type           PreferenceType
+  name           String // nombre tal como lo escribe o confirma el usuario
+  artistName     String? // para canciones: el artista, solo para mostrarlo
+  normalizedName String // clave para comparar (minúsculas, sin acentos)
+  externalUrl    String?
+  source         PreferenceSource @default(MANUAL)
+  createdAt      DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type, normalizedName])
+}

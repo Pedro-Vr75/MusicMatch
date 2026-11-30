@@ -10,8 +10,12 @@ La documentación completa del proyecto (alcance, arquitectura, modelo de datos,
 musicmatch/
 ├── frontend/          React + TypeScript + Vite (lo que ve el usuario)
 ├── backend/           Node.js + Express + TypeScript (API, reglas y datos)
+│   ├── prisma/        Modelo de datos (schema.prisma) y migraciones
 │   ├── src/
 │   │   ├── routes/    Rutas HTTP (una por recurso)
+│   │   ├── services/  Reglas de negocio (Match, sesiones, gustos…)
+│   │   ├── validators/ Esquemas Zod de lo que acepta cada ruta
+│   │   ├── middleware/ Sesión, protección de origen, errores
 │   │   ├── app.ts     Crea la app Express (se usa en pruebas)
 │   │   ├── config.ts  Variables de entorno validadas con Zod
 │   │   └── server.ts  Arranca el servidor
@@ -34,12 +38,16 @@ En desarrollo, Vite reenvía todo lo que empieza por `/api` al backend (puerto 3
 ```bash
 git clone https://github.com/Pedro-Vr75/MusicMatch.git
 cd MusicMatch
-npm install                         # instala frontend y backend a la vez
+npm install                            # instala frontend y backend a la vez
 cp backend/.env.example backend/.env   # en PowerShell: Copy-Item backend/.env.example backend/.env
-npm run dev                         # arranca backend y frontend juntos
+npm run db:up                          # arranca PostgreSQL con Docker
+npm run db:migrate                     # crea las tablas
+npm run dev                            # arranca backend y frontend juntos
 ```
 
-Abre http://localhost:5173. Si todo va bien verás **"Backend conectado"**. También puedes abrir http://localhost:3000/api/health directamente.
+Abre **http://127.0.0.1:5173** (usa `127.0.0.1`, no `localhost`: Spotify solo acepta esa dirección en local y la sesión se guarda por dirección). Crea una cuenta y añade tus gustos.
+
+Si no usas Docker, instala PostgreSQL, crea un usuario `musicmatch` (contraseña `musicmatch`, con permiso para crear bases de datos) y una base `musicmatch`, o cambia `DATABASE_URL` en `backend/.env`.
 
 ## Scripts
 
@@ -51,6 +59,10 @@ Abre http://localhost:5173. Si todo va bien verás **"Backend conectado"**. Tamb
 | `npm run build`     | Compila backend y frontend para producción             |
 | `npm run db:up`     | Arranca PostgreSQL con Docker                          |
 | `npm run db:down`   | Para PostgreSQL                                        |
+| `npm run db:migrate` | Aplica cambios del modelo de datos (`backend/prisma/schema.prisma`) |
+| `npm run db:studio` | Abre Prisma Studio para ver los datos en el navegador  |
+
+Las pruebas (`npm test`) necesitan PostgreSQL arrancado: usan una base aparte, `musicmatch_test`, que se crea sola.
 
 ## Cómo trabajamos
 
@@ -61,9 +73,17 @@ Abre http://localhost:5173. Si todo va bien verás **"Backend conectado"**. Tamb
 
 Más detalle en [`docs/08_git_github_equipo.md`](docs/08_git_github_equipo.md).
 
+## Cómo funciona la sesión
+
+Al registrarse o entrar, el backend crea un token aleatorio, guarda su hash en la tabla `Session` y envía el token en una cookie `HttpOnly` (JavaScript no puede leerla). Las contraseñas se guardan con Argon2id. Las peticiones que cambian datos desde otro sitio web se rechazan comprobando la cabecera `Origin`.
+
+## El Match
+
+Es una métrica propia de MusicMatch, no de Spotify. Compara las listas que cada uno eligió con la similitud de Jaccard (elementos en común ÷ elementos distintos entre los dos) y combina artistas (60 %) y canciones (40 %). Los nombres se comparan sin mayúsculas, espacios extra ni acentos. El código está en `backend/src/services/match.ts`.
+
 ## Hoja de ruta
 
 1. **Base del proyecto** — estructura, `/api/health`, plantillas. ✅
-2. **Producto base** — PostgreSQL + Prisma, registro y login, lista editable de canciones y artistas, Match con pruebas.
+2. **Producto base** — PostgreSQL + Prisma, registro y login, lista editable de canciones y artistas, algoritmo de Match con pruebas. ✅
 3. **Salas en tiempo real** — código de sala, chat, sugerencias y votos con Socket.IO.
 4. **Spotify, Jam y publicación** — login con Spotify, importar favoritas a la lista editable, enlace de Jam, PWA y despliegue.
