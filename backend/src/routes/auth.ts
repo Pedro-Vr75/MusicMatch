@@ -53,7 +53,7 @@ authRouter.post('/login', authLimiter, async (req, res) => {
 
   // Mismo mensaje si el correo no existe o la contraseña es incorrecta,
   // para no revelar qué correos están registrados.
-  if (!user || !(await verifyPassword(user.passwordHash, input.password))) {
+  if (!user?.passwordHash || !(await verifyPassword(user.passwordHash, input.password))) {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Correo o contraseña incorrectos')
   }
 

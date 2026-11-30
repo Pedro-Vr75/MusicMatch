@@ -1,14 +1,21 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { Notice } from '../components/Notice'
+import { SpotifyButton } from '../components/SpotifyButton'
 import { errorText } from '../services/errors'
+import { spotifyErrorText } from '../services/spotifyMessages'
 import { useAuth } from '../hooks/auth-context'
+import { useSpotifyEnabled } from '../hooks/useSpotifyEnabled'
 import { api } from '../services/api'
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { setUser } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const [params] = useSearchParams()
+  const spotifyEnabled = useSpotifyEnabled()
+  const [showEmail, setShowEmail] = useState(false)
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -38,6 +45,26 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   return (
     <section className="narrow">
       <h1>{isRegister ? 'Crear cuenta' : 'Entrar'}</h1>
+      <Notice kind="error">{spotifyErrorText(params.get('spotifyError'))}</Notice>
+
+      {spotifyEnabled && (
+        <div className="spotify-login">
+          <p className="muted">
+            Entra con tu cuenta de Spotify y leeremos automáticamente tus canciones favoritas, lo que más escuchas y lo
+            último que oíste para calcular el Match.
+          </p>
+          <SpotifyButton />
+          {!showEmail && (
+            <button type="button" className="link-button" onClick={() => setShowEmail(true)}>
+              {isRegister ? 'Prefiero crear la cuenta con correo' : 'Entrar con correo y contraseña'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {(spotifyEnabled === false || showEmail) && (
+      <>
+      {spotifyEnabled && <p className="divider"><span>o con correo</span></p>}
       <form onSubmit={onSubmit} className="form">
         {isRegister && (
           <label>
@@ -74,6 +101,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           {busy ? 'Un momento…' : isRegister ? 'Crear cuenta' : 'Entrar'}
         </button>
       </form>
+      </>
+      )}
       <p className="muted">
         {isRegister ? (
           <>

@@ -6,10 +6,36 @@ import { prisma } from '../lib/prisma.js'
 export const SESSION_COOKIE = 'mm_session'
 
 /** Datos del usuario que se pueden enviar al frontend (nunca el hash de la contraseña). */
-export type PublicUser = { id: string; username: string; email: string; createdAt: Date }
+export type PublicUser = {
+  id: string
+  username: string
+  email: string | null
+  createdAt: Date
+  hasPassword: boolean
+  spotifyLinked: boolean
+  spotifySyncedAt: Date | null
+}
 
-export function toPublicUser(u: PublicUser): PublicUser {
-  return { id: u.id, username: u.username, email: u.email, createdAt: u.createdAt }
+type UserRow = {
+  id: string
+  username: string
+  email: string | null
+  createdAt: Date
+  passwordHash: string | null
+  spotifyId: string | null
+  spotifySyncedAt: Date | null
+}
+
+export function toPublicUser(u: UserRow): PublicUser {
+  return {
+    id: u.id,
+    username: u.username,
+    email: u.email,
+    createdAt: u.createdAt,
+    hasPassword: u.passwordHash !== null,
+    spotifyLinked: u.spotifyId !== null,
+    spotifySyncedAt: u.spotifySyncedAt,
+  }
 }
 
 export const hashPassword = (password: string) => argon2.hash(password, { type: argon2.argon2id })

@@ -28,7 +28,7 @@ Los planes gratuitos cambian a menudo (suspensión por inactividad, caducidad de
 
    No hace falta `PORT`: el proveedor lo pone solo.
 4. En el panel de Spotify añade la nueva Redirect URI (`https://tu-app.onrender.com/api/spotify/callback`) además de la de desarrollo.
-5. Abre la dirección pública en el móvil y en la computadora y prueba el flujo completo con dos cuentas: registro, gustos, sala, chat, votos, Jam e importación de Spotify.
+5. Abre la dirección pública en el móvil y en la computadora y prueba el flujo completo con dos cuentas: entrar con Spotify, revisar gustos, sala, Match, chat, votos y Jam.
 6. Instala la PWA:
    - **Android (Chrome):** menú ⋮ → «Instalar aplicación».
    - **iPhone (Safari):** Compartir → «Añadir a pantalla de inicio».
@@ -36,5 +36,5 @@ Los planes gratuitos cambian a menudo (suspensión por inactividad, caducidad de
 ## Notas
 
 - La PWA necesita HTTPS en producción; los proveedores anteriores lo dan por defecto.
-- En modo desarrollo de Spotify solo pueden importar hasta 5 cuentas añadidas en «User Management». Para abrirlo a más gente Spotify exige una empresa registrada y una cuota ampliada, así que trata la importación como una función para vosotros y amigos.
+- En modo desarrollo de Spotify solo pueden entrar con Spotify hasta 5 cuentas añadidas en «User Management» (el resto puede usar correo y contraseña). Para abrirlo a más gente Spotify exige una empresa registrada y una cuota ampliada, así que trata la app como algo para vosotros y amigos.
 - Antes de abrir la app al público: política de privacidad, términos de uso y revisión de la política de desarrolladores de Spotify.

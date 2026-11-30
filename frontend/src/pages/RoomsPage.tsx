@@ -1,12 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { Notice } from '../components/Notice'
 import { api } from '../services/api'
 import { errorText } from '../services/errors'
+import { spotifyErrorText, spotifySuccessText } from '../services/spotifyMessages'
 import type { RoomSummary } from '../types/api'
 
 export function RoomsPage() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const [rooms, setRooms] = useState<RoomSummary[] | null>(null)
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
@@ -44,6 +47,8 @@ export function RoomsPage() {
   return (
     <section>
       <h1>Salas</h1>
+      <Notice kind="success">{spotifySuccessText(params)}</Notice>
+      <Notice kind="error">{spotifyErrorText(params.get('spotifyError'))}</Notice>
       <ErrorMessage error={error} />
 
       <div className="two-columns">

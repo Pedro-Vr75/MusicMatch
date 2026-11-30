@@ -1,25 +1,39 @@
 import { Link } from 'react-router'
+import { SpotifyButton } from '../components/SpotifyButton'
 import { useAuth } from '../hooks/auth-context'
+import { useSpotifyEnabled } from '../hooks/useSpotifyEnabled'
 
 export function HomePage() {
   const { user } = useAuth()
+  const spotifyEnabled = useSpotifyEnabled()
 
   if (!user) {
     return (
       <section className="hero">
         <h1>¿Cuánto se parecen vuestros gustos musicales?</h1>
         <p>
-          Elige tus artistas y canciones favoritos, compáralos con un amigo y abrid una sala para
-          chatear, proponer canciones y compartir una Jam de Spotify.
+          Entra con Spotify, crea una sala o únete con un código y descubre qué porcentaje de Match musical tenéis según
+          vuestras canciones favoritas y lo que más escucháis. En la sala podéis chatear, proponer canciones y compartir
+          una Jam de Spotify.
         </p>
-        <p className="muted">No necesitas Spotify para usar MusicMatch.</p>
         <div className="actions">
-          <Link className="button" to="/registro">
-            Crear cuenta
-          </Link>
-          <Link className="button button--secondary" to="/login">
-            Ya tengo cuenta
-          </Link>
+          {spotifyEnabled ? (
+            <>
+              <SpotifyButton />
+              <Link className="button button--secondary" to="/login">
+                Entrar con correo
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link className="button" to="/registro">
+                Crear cuenta
+              </Link>
+              <Link className="button button--secondary" to="/login">
+                Ya tengo cuenta
+              </Link>
+            </>
+          )}
         </div>
       </section>
     )

@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { errorText } from '../services/errors'
+import { spotifyErrorText, spotifySuccessText } from '../services/spotifyMessages'
 import { PreferenceList } from '../components/PreferenceList'
-import { SpotifyImportCard } from '../components/SpotifyImportCard'
+import { Notice } from '../components/Notice'
+import { SpotifySyncCard } from '../components/SpotifySyncCard'
 import { api } from '../services/api'
 import type { Preference } from '../types/api'
 
 export function TastesPage() {
+  const [params] = useSearchParams()
   const [items, setItems] = useState<Preference[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -45,10 +49,12 @@ export function TastesPage() {
     <section>
       <h1>Mis gustos</h1>
       <p className="muted">
-        Esta lista es la que se usa para calcular el Match con tus amigos. Puedes cambiarla cuando quieras.
+        Esta lista es la que se usa para calcular el Match en las salas. Puedes quitar, editar o añadir lo que quieras.
       </p>
+      <Notice kind="success">{spotifySuccessText(params)}</Notice>
+      <Notice kind="error">{spotifyErrorText(params.get('spotifyError'))}</Notice>
       <ErrorMessage error={error} />
-      <SpotifyImportCard />
+      <SpotifySyncCard />
 
       <div className="two-columns">
         <PreferenceList

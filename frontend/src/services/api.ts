@@ -1,6 +1,5 @@
 import type {
   ChatMessage,
-  ImportItem,
   MemberMatch,
   NewPreference,
   Preference,
@@ -59,7 +58,7 @@ export const api = {
   login: (input: { email: string; password: string }) => request<{ user: User }>('POST', '/auth/login', input),
   logout: () => request<void>('POST', '/auth/logout'),
   updateMe: (input: { username: string }) => request<{ user: User }>('PATCH', '/users/me', input),
-  deleteMe: (password: string) => request<void>('DELETE', '/users/me', { password }),
+  deleteMe: (confirm: { password?: string; confirmUsername?: string }) => request<void>('DELETE', '/users/me', confirm),
 
   // Gustos
   listPreferences: () => request<{ items: Preference[] }>('GET', '/preferences'),
@@ -70,15 +69,10 @@ export const api = {
   replacePreferences: (items: NewPreference[], source: 'MANUAL' | 'SPOTIFY') =>
     request<{ items: Preference[] }>('PUT', `/preferences?source=${source}`, { items }),
 
-  importPreferences: (items: NewPreference[], mode: 'merge' | 'replace') =>
-    request<{ items: Preference[] }>('POST', '/preferences/import', { items, mode }),
-
   // Spotify
   spotifyStatus: () => request<{ enabled: boolean }>('GET', '/spotify/status'),
-  spotifyImport: () => request<{ timeRange: string; items: ImportItem[]; createdAt: string }>('GET', '/spotify/import'),
-  discardSpotifyImport: () => request<void>('DELETE', '/spotify/import'),
-  /** El login con Spotify es una navegación completa, no un fetch. */
-  spotifyAuthUrl: (range: string) => `/api/spotify/auth?range=${encodeURIComponent(range)}`,
+  /** Entrar con Spotify es una navegación completa (el navegador va a Spotify y vuelve), no un fetch. */
+  spotifyLoginUrl: (returnTo: '/salas' | '/gustos' = '/salas') => `/api/spotify/login?returnTo=${returnTo}`,
 
   // Salas
   listRooms: () => request<{ rooms: RoomSummary[] }>('GET', '/rooms'),

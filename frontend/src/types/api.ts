@@ -3,8 +3,12 @@
 export type User = {
   id: string
   username: string
-  email: string
+  /** null en las cuentas creadas con Spotify */
+  email: string | null
   createdAt: string
+  hasPassword: boolean
+  spotifyLinked: boolean
+  spotifySyncedAt: string | null
 }
 
 export type PreferenceType = 'ARTIST' | 'TRACK'
@@ -88,9 +92,3 @@ export type Suggestion = {
 }
 
 export type MemberMatch = { user: UserSummary; result: MatchResult }
-
-export type TimeRange = 'short_term' | 'medium_term' | 'long_term'
-
-export type ImportItem =
-  | { type: 'ARTIST'; name: string; externalUrl: string | null }
-  | { type: 'TRACK'; name: string; artistName: string; externalUrl: string | null }

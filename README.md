@@ -46,7 +46,7 @@ npm run db:migrate                     # crea las tablas
 npm run dev                            # arranca backend y frontend juntos
 ```
 
-Abre **http://127.0.0.1:5173** (usa `127.0.0.1`, no `localhost`: Spotify solo acepta esa dirección en local y la sesión se guarda por dirección). Crea una cuenta y añade tus gustos.
+Abre **http://127.0.0.1:5173** (usa `127.0.0.1`, no `localhost`: Spotify solo acepta esa dirección en local y la sesión se guarda por dirección). Pulsa **Entrar con Spotify** (ver abajo cómo configurarlo) o crea una cuenta con correo.
 
 Si no usas Docker, instala PostgreSQL, crea un usuario `musicmatch` (contraseña `musicmatch`, con permiso para crear bases de datos) y una base `musicmatch`, o cambia `DATABASE_URL` en `backend/.env`.
 
@@ -87,17 +87,25 @@ El chat, las canciones propuestas, los votos y quién está conectado van por **
 
 Para probarlo en local abre dos navegadores distintos (o uno normal y otro en incógnito), crea una cuenta en cada uno y entra a la misma sala.
 
-## Spotify (opcional)
+## Entrar con Spotify
 
-La app funciona entera sin Spotify. Si quieres importar tus artistas y canciones más escuchados:
+Es la forma principal de usar MusicMatch: pulsas **Entrar con Spotify**, aceptas, y la app ya sabe qué escuchas. Si no tienes cuenta se crea sola con tu nombre de Spotify. El correo y la contraseña siguen disponibles como alternativa (por ejemplo, para quien no esté en la lista de usuarios de la app de Spotify).
+
+Configuración (una vez):
 
 1. Entra en [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) con una cuenta **Premium** y crea una app (marca **Web API**).
 2. Redirect URI: `http://127.0.0.1:5173/api/spotify/callback` (exactamente así, con `127.0.0.1`).
-3. En **User Management** añade el correo de Spotify de cada persona que vaya a importar. En modo desarrollo el máximo es 5.
+3. En **User Management** añade el nombre y el correo de Spotify de cada persona que vaya a entrar. En modo desarrollo el máximo es 5.
 4. En `backend/.env` pon `SPOTIFY_ENABLED=true` y `SPOTIFY_CLIENT_ID=<tu Client ID>`. No hace falta Client Secret (usamos PKCE).
-5. Reinicia `npm run dev`. En **Mis gustos** aparecerá **Conectar con Spotify**.
+5. Reinicia `npm run dev`.
 
-Qué pasa por dentro: MusicMatch pide solo el permiso `user-top-read`, lee tus 20 artistas y 20 canciones más escuchados del periodo que elijas y te los enseña como **borrador**. Puedes desmarcar o corregir cada uno, y eliges si se añaden a tu lista o la reemplazan. El token de Spotify se usa una vez y no se guarda. El Match solo usa la lista que tú confirmas.
+Qué lee MusicMatch (permisos `user-top-read`, `user-library-read` y `user-read-recently-played`):
+
+- Tus 50 artistas más escuchados (últimos 6 meses y de siempre).
+- Tus 50 canciones más escuchadas, tus últimas 50 reproducidas y hasta 200 canciones con **Me gusta**.
+- Los artistas de esas canciones también cuentan como artistas.
+
+Todo eso se guarda como tus gustos de origen Spotify y es lo que usa el Match de la sala. Cada vez que entras con Spotify (o pulsas **Actualizar desde Spotify** en **Mis gustos**) se reemplazan por los datos nuevos; lo que añadiste a mano se conserva. Puedes borrar cualquier elemento. El token de Spotify se usa en ese momento y no se guarda.
 
 ## Spotify Jam
 
@@ -116,11 +124,11 @@ Ver [`docs/14_despliegue.md`](docs/14_despliegue.md).
 
 ## El Match
 
-Es una métrica propia de MusicMatch, no de Spotify. Compara las listas que cada uno eligió con la similitud de Jaccard (elementos en común ÷ elementos distintos entre los dos) y combina artistas (60 %) y canciones (40 %). Se calcula entre los miembros de una sala, así nadie puede ver tus gustos sin que le hayas invitado. Los nombres se comparan sin mayúsculas, espacios extra ni acentos. El código está en `backend/src/services/match.ts`.
+Es una métrica propia de MusicMatch, no de Spotify. Compara los gustos de cada uno (lo leído de Spotify más lo añadido a mano) con la similitud de Jaccard (elementos en común ÷ elementos distintos entre los dos) y combina artistas (60 %) y canciones (40 %). Se calcula entre los miembros de una sala, así nadie puede ver tus gustos sin que le hayas invitado. Los nombres se comparan sin mayúsculas, espacios extra ni acentos. El código está en `backend/src/services/match.ts`.
 
 ## Hoja de ruta
 
 1. **Base del proyecto** — estructura, `/api/health`, plantillas. ✅
 2. **Producto base** — PostgreSQL + Prisma, registro y login, lista editable de canciones y artistas, algoritmo de Match con pruebas. ✅
 3. **Salas en tiempo real** — código de sala, Match entre miembros, chat, sugerencias y votos con Socket.IO. ✅
-4. **Spotify, Jam y publicación** — importar favoritas de Spotify a la lista editable, compartir enlace de Jam, PWA instalable y guía de despliegue. ✅
+4. **Spotify, Jam y publicación** — entrar con Spotify y leer sus escuchas y Me gusta para el Match, compartir enlace de Jam, PWA instalable y guía de despliegue. ✅

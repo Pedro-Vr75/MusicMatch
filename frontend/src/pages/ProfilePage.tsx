@@ -11,7 +11,7 @@ export function ProfilePage() {
   const [username, setUsername] = useState(user?.username ?? '')
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [deletePassword, setDeletePassword] = useState('')
+  const [deleteConfirm, setDeleteConfirm] = useState('')
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
   if (!user) return null
@@ -33,7 +33,7 @@ export function ProfilePage() {
     e.preventDefault()
     setDeleteError(null)
     try {
-      await api.deleteMe(deletePassword)
+      await api.deleteMe(user!.hasPassword ? { password: deleteConfirm } : { confirmUsername: deleteConfirm })
       setUser(null)
       navigate('/', { replace: true })
     } catch (err) {
@@ -44,7 +44,10 @@ export function ProfilePage() {
   return (
     <section className="narrow">
       <h1>Mi perfil</h1>
-      <p className="muted">{user.email}</p>
+      <p className="muted">
+        {user.email ?? 'Cuenta creada con Spotify'}
+        {user.spotifyLinked && user.email && ' · Spotify vinculado'}
+      </p>
 
       <form onSubmit={onSave} className="form">
         <label>
@@ -69,15 +72,15 @@ export function ProfilePage() {
 
       <details className="danger-zone">
         <summary>Eliminar mi cuenta</summary>
-        <p>Se borrarán tu cuenta, tus gustos y tus sesiones. No se puede deshacer.</p>
+        <p>Se borrarán tu cuenta, tus gustos y tus sesiones. No se puede deshacer. Tu cuenta de Spotify no se toca.</p>
         <form onSubmit={onDelete} className="form">
           <label>
-            Escribe tu contraseña para confirmar
+            {user.hasPassword ? 'Escribe tu contraseña para confirmar' : `Escribe tu nombre de usuario (${user.username}) para confirmar`}
             <input
-              type="password"
-              value={deletePassword}
-              onChange={(e) => setDeletePassword(e.target.value)}
-              autoComplete="current-password"
+              type={user.hasPassword ? 'password' : 'text'}
+              value={deleteConfirm}
+              onChange={(e) => setDeleteConfirm(e.target.value)}
+              autoComplete={user.hasPassword ? 'current-password' : 'off'}
               required
             />
           </label>

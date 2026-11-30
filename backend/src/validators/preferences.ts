@@ -9,7 +9,8 @@ const optionalUrl = z
   .optional()
   .nullable()
 
-export const MAX_PER_TYPE = 50
+// Spotify puede traer bastantes elementos (más escuchados + favoritas + recientes).
+export const MAX_PER_TYPE = 300
 
 const artist = z.object({
   type: z.literal('ARTIST'),
@@ -35,10 +36,5 @@ export const updatePreferenceSchema = z.object({
 
 /** Reemplazar la lista completa (lo usa la importación desde Spotify al confirmar). */
 export const replacePreferencesSchema = z.object({
-  items: z.array(createPreferenceSchema).max(MAX_PER_TYPE * 2),
-})
-
-export const importPreferencesSchema = z.object({
-  mode: z.enum(['merge', 'replace']),
   items: z.array(createPreferenceSchema).max(MAX_PER_TYPE * 2),
 })

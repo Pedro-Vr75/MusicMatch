@@ -1,16 +1,18 @@
-import { Router, type Response } from 'express'
+import { randomInt } from 'node:crypto'
+import { Router } from 'express'
 import { z } from 'zod'
 import { config } from '../config.js'
 import { AppError, notFound } from '../lib/errors.js'
 import { prisma } from '../lib/prisma.js'
-import { currentUser, requireAuth } from '../middleware/auth.js'
-import { createAuthRequest, exchangeCode, fetchTopItems, TIME_RANGES, type ImportItem } from '../services/spotify.js'
+import { createSession, SESSION_COOKIE, sessionCookieOptions } from '../services/auth.js'
+import { syncSpotifyPreferences } from '../services/preferences.js'
+import { createAuthRequest, exchangeCode, fetchSpotifyData, type SpotifyProfile } from '../services/spotify.js'
 
 export const spotifyRouter = Router()
 
 const STATE_COOKIE = 'mm_spotify_auth'
-const IMPORT_TTL_MS = 30 * 60 * 1000
-const IMPORT_PAGE = '/gustos/importar'
+// Solo se puede volver a páginas de la propia app.
+const RETURN_PAGES = ['/salas', '/gustos'] as const
 
 const stateCookieOptions = () => ({
   httpOnly: true,
@@ -21,74 +23,107 @@ const stateCookieOptions = () => ({
   maxAge: 10 * 60 * 1000,
 })
 
-// ¿Está activada la integración? El frontend lo usa para mostrar o no el botón.
+// ¿Está activada la integración? El frontend lo usa para mostrar el botón "Entrar con Spotify".
 spotifyRouter.get('/status', (_req, res) => {
   res.json({ enabled: config.SPOTIFY_ENABLED })
 })
 
-// A partir de aquí, si Spotify está apagado, las rutas no existen.
+// Si Spotify está apagado, el resto de rutas no existe.
 spotifyRouter.use((_req, _res, next) => {
   if (!config.SPOTIFY_ENABLED) return next(notFound('La integración con Spotify está desactivada'))
   next()
 })
 
-// 1) El navegador llega aquí al pulsar "Importar desde Spotify" y lo mandamos a Spotify.
-spotifyRouter.get('/auth', requireAuth, (req, res) => {
-  const { range } = z.object({ range: z.enum(TIME_RANGES).default('medium_term') }).parse(req.query)
-  const { url, cookie } = createAuthRequest(range)
+// 1) "Entrar con Spotify" (o "Actualizar desde Spotify"): mandamos al usuario a Spotify.
+spotifyRouter.get('/login', (req, res) => {
+  const { returnTo } = z.object({ returnTo: z.enum(RETURN_PAGES).default('/salas') }).parse(req.query)
+  const { url, cookie } = createAuthRequest(returnTo)
   res.cookie(STATE_COOKIE, JSON.stringify(cookie), stateCookieOptions())
   res.redirect(url)
 })
 
 // 2) Spotify devuelve al usuario aquí con ?code=…&state=… (o ?error=access_denied).
 spotifyRouter.get('/callback', async (req, res) => {
-  const back = (error?: string) => {
-    res.clearCookie(STATE_COOKIE, { ...stateCookieOptions(), maxAge: undefined })
-    res.redirect(error ? `${IMPORT_PAGE}?error=${encodeURIComponent(error)}` : IMPORT_PAGE)
-  }
+  const saved = parseStateCookie(req.cookies?.[STATE_COOKIE])
+  res.clearCookie(STATE_COOKIE, { ...stateCookieOptions(), maxAge: undefined })
 
-  if (!req.user) return back('SESSION')
+  // Si ya había sesión volvemos a la página de origen; si no, al login.
+  const fail = (code: string) =>
+    res.redirect(req.user && saved ? `${saved.returnTo}?spotifyError=${code}` : `/login?spotifyError=${code}`)
+
   const query = z
     .object({ code: z.string().optional(), state: z.string().optional(), error: z.string().optional() })
     .parse(req.query)
-  if (query.error) return back(query.error === 'access_denied' ? 'CANCELLED' : 'SPOTIFY_ERROR')
-
-  const saved = parseStateCookie(req.cookies?.[STATE_COOKIE])
-  if (!saved || !query.state || !query.code || saved.state !== query.state) return back('STATE')
+  if (query.error) return fail(query.error === 'access_denied' ? 'CANCELLED' : 'SPOTIFY_ERROR')
+  if (!saved || !query.state || !query.code || saved.state !== query.state) return fail('STATE')
 
   try {
     const token = await exchangeCode(query.code, saved.codeVerifier)
-    const items = await fetchTopItems(token, saved.timeRange)
-    // El token no se guarda: ya no lo necesitamos.
-    const data = { timeRange: saved.timeRange, items, expiresAt: new Date(Date.now() + IMPORT_TTL_MS) }
-    await prisma.spotifyImport.upsert({
-      where: { userId: req.user.id },
-      create: { userId: req.user.id, ...data },
-      update: { ...data, createdAt: new Date() },
+    const data = await fetchSpotifyData(token) // el token no se guarda
+    const { userId, created } = await findOrCreateUser(data.profile, req.user?.id)
+    const synced = await syncSpotifyPreferences(userId, data.items)
+
+    if (!req.user || req.user.id !== userId) {
+      const { token: sessionToken, expiresAt } = await createSession(userId)
+      res.cookie(SESSION_COOKIE, sessionToken, sessionCookieOptions(expiresAt))
+    }
+    const params = new URLSearchParams({
+      spotify: created ? 'welcome' : 'synced',
+      artists: String(synced.artists),
+      tracks: String(synced.tracks),
     })
-    back()
+    res.redirect(`${saved.returnTo}?${params}`)
   } catch (err) {
-    back(err instanceof AppError ? err.code : 'SPOTIFY_ERROR')
+    fail(err instanceof AppError ? err.code : 'SPOTIFY_ERROR')
   }
 })
 
-// 3) El frontend pide el borrador para que el usuario lo revise.
-spotifyRouter.get('/import', requireAuth, async (req, res) => {
-  const draft = await prisma.spotifyImport.findUnique({ where: { userId: currentUser(req).id } })
-  if (!draft || draft.expiresAt < new Date()) throw notFound('No hay ninguna importación pendiente')
-  res.json({ timeRange: draft.timeRange, items: draft.items as ImportItem[], createdAt: draft.createdAt })
-})
+/**
+ * - Con sesión iniciada: vincula Spotify a la cuenta actual.
+ * - Sin sesión: entra en la cuenta vinculada a ese Spotify, o crea una nueva.
+ */
+async function findOrCreateUser(profile: SpotifyProfile, currentUserId?: string) {
+  const linked = await prisma.user.findUnique({ where: { spotifyId: profile.id } })
 
-// 4) Al confirmar o cancelar, se borra el borrador.
-spotifyRouter.delete('/import', requireAuth, async (req, res: Response) => {
-  await prisma.spotifyImport.deleteMany({ where: { userId: currentUser(req).id } })
-  res.status(204).end()
-})
+  if (currentUserId) {
+    if (linked && linked.id !== currentUserId) {
+      throw new AppError(409, 'SPOTIFY_ALREADY_LINKED', 'Ese Spotify ya está vinculado a otra cuenta')
+    }
+    await prisma.user.update({ where: { id: currentUserId }, data: { spotifyId: profile.id } })
+    return { userId: currentUserId, created: false }
+  }
+
+  if (linked) return { userId: linked.id, created: false }
+
+  const user = await prisma.user.create({
+    data: { spotifyId: profile.id, username: await uniqueUsername(profile.displayName ?? profile.id) },
+  })
+  return { userId: user.id, created: true }
+}
+
+/** Convierte el nombre de Spotify en un nombre de usuario válido y libre: "Pedro Vargas" -> "pedro_vargas". */
+async function uniqueUsername(source: string) {
+  let base = source
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 24)
+  if (base.length < 3) base = `fan_${base}`.slice(0, 24)
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const candidate = attempt === 0 ? base : `${base}_${randomInt(100, 10000)}`
+    const taken = await prisma.user.findUnique({ where: { username: candidate }, select: { id: true } })
+    if (!taken) return candidate
+  }
+  throw new AppError(500, 'INTERNAL', 'No se pudo crear un nombre de usuario')
+}
 
 const stateCookieSchema = z.object({
   state: z.string(),
   codeVerifier: z.string(),
-  timeRange: z.enum(TIME_RANGES),
+  returnTo: z.enum(RETURN_PAGES),
 })
 
 function parseStateCookie(raw: unknown) {
