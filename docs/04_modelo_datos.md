@@ -5,8 +5,10 @@
 ### User
 - `id`: UUID
 - `username`: único
-- `email`: único
-- `passwordHash`: hash Argon2id
+- `email`: único, opcional (las cuentas creadas con Spotify no tienen)
+- `passwordHash`: hash Argon2id, opcional
+- `spotifyId`: único, opcional; id de la cuenta de Spotify vinculada
+- `spotifySyncedAt`: última vez que se leyeron los gustos de Spotify
 - `createdAt`, `updatedAt`
 
 ### MusicPreference
@@ -15,6 +17,7 @@
 - `type`: `ARTIST` o `TRACK`
 - `name`: nombre mostrado
 - `normalizedName`: clave normalizada para comparación
+- `source`: `MANUAL` o `SPOTIFY`; al actualizar desde Spotify solo se reemplazan las de origen `SPOTIFY`
 - `externalUrl`: opcional; enlace musical, no necesariamente validado como URI de Spotify
 - `createdAt`
 
@@ -95,5 +98,5 @@ erDiagram
 - Definir `onDelete` de forma consciente; no dejar datos huérfanos.
 - Los códigos de sala deben tener suficiente entropía y expiración.
 - Las URL se validan en backend y solo se permiten destinos esperados.
-- Evitar almacenar tokens Spotify en el MVP inicial. Si se añade OAuth, tokens solo en backend y cifrados cuando se persistan.
-- No almacenar datos de escucha de Spotify para generar perfiles derivados sin revisar y obtener autorización de uso.
+- Los tokens de Spotify no se guardan: se usan durante el login para leer los gustos y se descartan.
+- De Spotify solo se guardan nombres de artistas y canciones como preferencias del usuario, que puede borrarlas o borrar su cuenta.

@@ -2,12 +2,16 @@
 
 ## 6.1 Regla de diseño
 
-MusicMatch no debe necesitar Spotify para funcionar. La integración se añade como capacidad opcional y puede estar desactivada si el acceso de desarrollo no está disponible.
+Entrar con Spotify es el flujo principal: con un clic la app sabe qué escucha cada persona y la sala calcula el Match con esos datos. Si Spotify está desactivado (`SPOTIFY_ENABLED=false`) o alguien no está en la lista de usuarios de la app, puede entrar con correo y añadir sus gustos a mano.
 
 ## 6.2 Qué sí hará MusicMatch
 
 - Permitir pegar y compartir enlaces de canciones o playlists.
-- Opcionalmente, buscar contenido usando endpoints permitidos de Spotify, si la aplicación y el usuario cumplen las condiciones.
+- Iniciar sesión con Spotify y leer, con los permisos `user-top-read`, `user-library-read` y `user-read-recently-played`:
+  - 50 artistas más escuchados (últimos 6 meses y de siempre).
+  - 50 canciones más escuchadas, 50 reproducidas recientemente y hasta 200 con Me gusta.
+  - El primer artista de cada canción también cuenta como artista.
+- Guardar esos nombres como preferencias de origen Spotify y usarlos en el Match.
 - Explicar cómo iniciar una Jam oficial.
 - Permitir que el anfitrión pegue el enlace de invitación que Spotify genera.
 - Compartir ese enlace con los miembros de la sala.
@@ -19,7 +23,7 @@ MusicMatch no debe necesitar Spotify para funcionar. La integración se añade c
 - No implementará endpoints privados o no documentados para crear una Jam.
 - No afirmará que la Web API controla la sesión Jam.
 - No dará por hecho que la cuenta es Premium a partir de datos que no están disponibles o no están permitidos.
-- No creará perfiles derivados de hábitos de escucha sin confirmar el permiso de política correspondiente.
+- No guardará tokens de Spotify ni el historial completo; solo nombres de artistas y canciones.
 
 ## 6.4 Matriz de modalidad
 
@@ -48,16 +52,16 @@ Para modalidad presencial, mostrar: «El anfitrión necesita Premium. Los invita
 
 ## 6.6 OAuth y credenciales
 
-- Crear aplicación en Spotify for Developers solo cuando se llegue a la fase de integración.
-- Revisar límites de modo desarrollo, usuarios permitidos, scopes y cambios recientes.
-- Usar Authorization Code con PKCE o flujo de servidor apropiado para el caso.
+- La app de Spotify for Developers se crea con **Web API** y la Redirect URI `http://127.0.0.1:5173/api/spotify/callback` (en producción, la de tu dominio).
+- En modo desarrollo el dueño necesita Premium y solo pueden entrar 5 cuentas, añadidas en **User Management**.
+- Se usa Authorization Code con PKCE: basta el Client ID, no hace falta Client Secret.
 - `client_secret` nunca en frontend ni en GitHub.
 - Usar `state` para proteger el callback OAuth.
 - Pedir solo scopes imprescindibles.
-- Guardar tokens en backend; cifrar refresh tokens si se persisten.
-- Tener un botón para desconectar Spotify y eliminar tokens.
+- Los tokens no se guardan: se usan en el callback y se descartan.
+- «Actualizar desde Spotify» en Mis gustos vuelve a leer los datos.
 - Respetar rate limits y `Retry-After`.
-- Si Spotify no autoriza la aplicación o restringe el endpoint, desactivar la función y mantener el modo manual.
+- Si Spotify responde 403 (usuario no añadido en User Management) se muestra un aviso y se ofrece entrar con correo.
 
 ## 6.7 Documentación oficial para verificar antes de implementar
 

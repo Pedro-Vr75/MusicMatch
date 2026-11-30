@@ -20,33 +20,35 @@ Ejemplo de error:
 }
 ```
 
-## 5.2 Endpoints previstos
+## 5.2 Endpoints
 
 | Método | Ruta | Descripción | Auth |
 |---|---|---|---|
-| POST | `/api/auth/register` | Crear cuenta | No |
-| POST | `/api/auth/login` | Iniciar sesión | No |
+| GET | `/api/health` | Estado de servicio | No |
+| GET | `/api/spotify/status` | Indica si Spotify está activado | No |
+| GET | `/api/spotify/login?returnTo=/salas` | Entrar con Spotify (o vincular/actualizar gustos si ya hay sesión) | No |
+| GET | `/api/spotify/callback` | Callback OAuth: crea o reutiliza la cuenta, lee los gustos y abre sesión | No, usa `state` |
+| POST | `/api/auth/register` | Crear cuenta con correo (alternativa) | No |
+| POST | `/api/auth/login` | Iniciar sesión con correo | No |
 | POST | `/api/auth/logout` | Cerrar sesión | Sí |
 | GET | `/api/users/me` | Perfil actual | Sí |
 | PATCH | `/api/users/me` | Actualizar perfil | Sí |
-| DELETE | `/api/users/me` | Eliminar cuenta | Sí |
-| GET | `/api/preferences` | Listar preferencias propias | Sí |
-| POST | `/api/preferences` | Añadir preferencia | Sí |
-| DELETE | `/api/preferences/:id` | Eliminar preferencia propia | Sí |
-| POST | `/api/matches` | Calcular Match con usuario autorizado | Sí |
-| GET | `/api/matches/:id` | Consultar resultado autorizado | Sí |
+| DELETE | `/api/users/me` | Eliminar cuenta (contraseña, o nombre de usuario si entró con Spotify) | Sí |
+| GET | `/api/preferences` | Listar gustos propios (Spotify y manuales) | Sí |
+| POST | `/api/preferences` | Añadir un gusto a mano | Sí |
+| PUT | `/api/preferences` | Reemplazar la lista completa | Sí |
+| PATCH | `/api/preferences/:id` | Editar un gusto propio | Sí |
+| DELETE | `/api/preferences/:id` | Eliminar un gusto propio | Sí |
+| GET | `/api/rooms` | Mis salas | Sí |
 | POST | `/api/rooms` | Crear sala | Sí |
 | POST | `/api/rooms/join` | Unirse con código | Sí |
 | GET | `/api/rooms/:id` | Consultar sala si se es miembro | Sí |
 | POST | `/api/rooms/:id/close` | Cerrar sala si se es anfitrión | Sí |
-| GET | `/api/rooms/:id/messages` | Consultar mensajes paginados | Sí |
-| POST | `/api/rooms/:id/suggestions` | Crear sugerencia | Sí |
-| POST | `/api/suggestions/:id/votes` | Crear/actualizar voto | Sí |
-| POST | `/api/rooms/:id/jam-link` | Compartir enlace Jam oficial | Sí |
-| GET | `/api/health` | Estado de servicio | No |
-| GET | `/api/spotify/auth` | Iniciar OAuth opcional | Sí |
-| GET | `/api/spotify/callback` | Callback OAuth | No, usa `state` |
-| GET | `/api/spotify/search` | Búsqueda permitida, si el acceso está disponible | Sí |
+| GET | `/api/rooms/:id/messages` | Mensajes paginados | Sí |
+| GET | `/api/rooms/:id/suggestions` | Sugerencias con votos | Sí |
+| GET | `/api/rooms/:id/match` | Match entre los miembros de la sala | Sí |
+
+Mensajes, sugerencias, votos y enlaces de Jam se envían por Socket.IO (ver 5.3).
 
 ## 5.3 Eventos Socket.IO
 

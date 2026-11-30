@@ -5,13 +5,13 @@
 1. Nombre de trabajo: MusicMatch.
 2. PWA responsive para móvil y escritorio.
 3. Dos desarrolladores, VS Code, Git y GitHub.
-4. Match disponible sin Spotify Premium.
-5. Match inicial basado en preferencias musicales declaradas voluntariamente.
+4. Entrar con Spotify es el flujo principal; correo y contraseña quedan como alternativa.
+5. El Match usa lo que la app lee de Spotify (top, recientes y Me gusta) más lo que el usuario añade a mano. Decidido por Pedro el 2026-11-30.
 6. Salas sociales con chat, sugerencias y votos.
 7. Jam remota oficial: ambos necesitan Premium.
 8. Jam presencial: anfitrión Premium; invitados Free pueden participar conforme a Spotify.
 9. MusicMatch comparte enlaces oficiales; no retransmite audio ni controla Jam por API no documentada.
-10. Spotify será opcional; la aplicación debe funcionar si no se puede conectar.
+10. Spotify se puede desactivar (`SPOTIFY_ENABLED=false`) y la app sigue funcionando con correo.
 
 ## Riesgos y mitigaciones
 
@@ -21,7 +21,8 @@
 
 ### Uso de datos derivados
 **Riesgo:** una puntuación basada en datos personales de escucha puede estar restringida.  
-**Mitigación:** calcular Match a partir de preferencias que el usuario selecciona voluntariamente en MusicMatch y revisar política antes de cambiar la fuente de datos.
+**Situación:** la política de desarrolladores de Spotify restringe crear métricas derivadas de la escucha del usuario, y el Match ahora se calcula con esos datos. Es una zona gris.  
+**Mitigación:** mantener la app en modo desarrollo (máximo 5 cuentas, uso entre amigos), no guardar tokens ni historial, dejar que el usuario borre sus datos y revisar la política, o pedir permiso a Spotify, antes de abrirla al público.
 
 ### Jam no automatizable
 **Riesgo:** no hay API pública documentada para crear o controlar una Jam.  
@@ -33,7 +34,7 @@
 
 ### Complejidad del proyecto
 **Riesgo:** intentar construir PWA, OAuth, sockets, DB y Jam al mismo tiempo.  
-**Mitigación:** seguir el plan por fases y no integrar Spotify hasta que el producto base funcione.
+**Mitigación:** seguir el plan por fases; el producto base y las salas se construyeron antes que Spotify.
 
 ## Pendientes antes de una versión pública
 

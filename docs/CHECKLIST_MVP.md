@@ -1,9 +1,10 @@
 # Checklist de entrega del MVP
 
 ## Producto base
-- [ ] Registro/login/logout
+- [ ] Entrar con Spotify (cuenta creada automáticamente)
+- [ ] Registro/login/logout con correo como alternativa
 - [ ] Perfil editable
-- [ ] Selección manual de artistas y canciones
+- [ ] Gustos leídos de Spotify (top, recientes y Me gusta) y editables a mano
 - [ ] Match con método explicado
 - [ ] Crear sala
 - [ ] Unirse con código
@@ -26,8 +27,8 @@
 
 ## Pruebas
 - [ ] Dos usuarios simultáneos
-- [ ] Match sin Spotify
-- [ ] Sala sin Spotify
+- [ ] Match con datos reales de Spotify de dos cuentas
+- [ ] Match y sala con cuentas de correo
 - [ ] Voto duplicado bloqueado
 - [ ] Usuario no miembro bloqueado
 - [ ] Integración Spotify deshabilitada sin romper la app
