@@ -1,4 +1,13 @@
-import type { NewPreference, Preference, User } from '../types/api'
+import type {
+  ChatMessage,
+  MemberMatch,
+  NewPreference,
+  Preference,
+  RoomDetails,
+  RoomSummary,
+  Suggestion,
+  User,
+} from '../types/api'
 
 /** Error con el mensaje que envía el backend, listo para mostrar al usuario. */
 export class ApiError extends Error {
@@ -59,4 +68,14 @@ export const api = {
   deletePreference: (id: string) => request<void>('DELETE', `/preferences/${id}`),
   replacePreferences: (items: NewPreference[], source: 'MANUAL' | 'SPOTIFY') =>
     request<{ items: Preference[] }>('PUT', `/preferences?source=${source}`, { items }),
+
+  // Salas
+  listRooms: () => request<{ rooms: RoomSummary[] }>('GET', '/rooms'),
+  createRoom: (name?: string) => request<{ room: RoomDetails }>('POST', '/rooms', name ? { name } : {}),
+  joinRoom: (code: string) => request<{ room: RoomDetails }>('POST', '/rooms/join', { code }),
+  getRoom: (id: string) => request<{ room: RoomDetails }>('GET', `/rooms/${id}`),
+  closeRoom: (id: string) => request<void>('POST', `/rooms/${id}/close`),
+  listMessages: (id: string) => request<{ messages: ChatMessage[] }>('GET', `/rooms/${id}/messages`),
+  listSuggestions: (id: string) => request<{ suggestions: Suggestion[] }>('GET', `/rooms/${id}/suggestions`),
+  roomMatch: (id: string) => request<{ matches: MemberMatch[] }>('GET', `/rooms/${id}/match`),
 }

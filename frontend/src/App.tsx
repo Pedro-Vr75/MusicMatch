@@ -6,6 +6,8 @@ import { AuthPage } from './pages/AuthPage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { RoomPage } from './pages/RoomPage'
+import { RoomsPage } from './pages/RoomsPage'
 import { TastesPage } from './pages/TastesPage'
 
 function App() {
@@ -18,6 +20,8 @@ function App() {
             <Route path="login" element={<AuthPage mode="login" />} />
             <Route path="registro" element={<AuthPage mode="register" />} />
             <Route path="gustos" element={<RequireAuth><TastesPage /></RequireAuth>} />
+            <Route path="salas" element={<RequireAuth><RoomsPage /></RequireAuth>} />
+            <Route path="salas/:id" element={<RequireAuth><RoomPage /></RequireAuth>} />
             <Route path="perfil" element={<RequireAuth><ProfilePage /></RequireAuth>} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

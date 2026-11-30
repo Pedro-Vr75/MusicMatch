@@ -36,3 +36,44 @@ export type MatchResult = {
   tracks: CategoryResult
   method: string
 }
+
+export type UserSummary = { id: string; username: string }
+
+export type RoomSummary = {
+  id: string
+  code: string
+  name: string
+  isHost: boolean
+  active: boolean
+  memberCount: number
+  createdAt: string
+}
+
+export type RoomDetails = {
+  id: string
+  code: string
+  name: string
+  hostId: string
+  active: boolean
+  expiresAt: string
+  members: (UserSummary & { joinedAt: string })[]
+}
+
+export type ChatMessage = {
+  id: string
+  content: string
+  createdAt: string
+  user: UserSummary
+}
+
+export type Suggestion = {
+  id: string
+  title: string
+  artist: string
+  externalUrl: string | null
+  createdAt: string
+  user: UserSummary
+  voterIds: string[]
+}
+
+export type MemberMatch = { user: UserSummary; result: MatchResult }

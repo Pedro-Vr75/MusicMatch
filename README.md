@@ -16,6 +16,7 @@ musicmatch/
 │   │   ├── services/  Reglas de negocio (Match, sesiones, gustos…)
 │   │   ├── validators/ Esquemas Zod de lo que acepta cada ruta
 │   │   ├── middleware/ Sesión, protección de origen, errores
+│   │   ├── realtime/  Socket.IO: chat, sugerencias, votos y presencia
 │   │   ├── app.ts     Crea la app Express (se usa en pruebas)
 │   │   ├── config.ts  Variables de entorno validadas con Zod
 │   │   └── server.ts  Arranca el servidor
@@ -77,13 +78,21 @@ Más detalle en [`docs/08_git_github_equipo.md`](docs/08_git_github_equipo.md).
 
 Al registrarse o entrar, el backend crea un token aleatorio, guarda su hash en la tabla `Session` y envía el token en una cookie `HttpOnly` (JavaScript no puede leerla). Las contraseñas se guardan con Argon2id. Las peticiones que cambian datos desde otro sitio web se rechazan comprobando la cabecera `Origin`.
 
+## Salas y tiempo real
+
+Cualquiera crea una sala y recibe un código de 8 caracteres (aleatorio con `crypto`, sin letras confusas como O/0 o I/1). El amigo entra con ese código. Las salas caducan a los 7 días y el anfitrión puede cerrarlas.
+
+El chat, las canciones propuestas, los votos y quién está conectado van por **Socket.IO** sobre el mismo puerto que la API. El socket se autentica con la misma cookie de sesión, y en cada evento el backend comprueba que eres miembro de la sala; nunca se fía de un `userId` que mande el navegador. Cada conexión puede enviar como máximo 20 eventos cada 10 segundos. Al cerrar sesión se cortan sus sockets.
+
+Para probarlo en local abre dos navegadores distintos (o uno normal y otro en incógnito), crea una cuenta en cada uno y entra a la misma sala.
+
 ## El Match
 
-Es una métrica propia de MusicMatch, no de Spotify. Compara las listas que cada uno eligió con la similitud de Jaccard (elementos en común ÷ elementos distintos entre los dos) y combina artistas (60 %) y canciones (40 %). Los nombres se comparan sin mayúsculas, espacios extra ni acentos. El código está en `backend/src/services/match.ts`.
+Es una métrica propia de MusicMatch, no de Spotify. Compara las listas que cada uno eligió con la similitud de Jaccard (elementos en común ÷ elementos distintos entre los dos) y combina artistas (60 %) y canciones (40 %). Se calcula entre los miembros de una sala, así nadie puede ver tus gustos sin que le hayas invitado. Los nombres se comparan sin mayúsculas, espacios extra ni acentos. El código está en `backend/src/services/match.ts`.
 
 ## Hoja de ruta
 
 1. **Base del proyecto** — estructura, `/api/health`, plantillas. ✅
 2. **Producto base** — PostgreSQL + Prisma, registro y login, lista editable de canciones y artistas, algoritmo de Match con pruebas. ✅
-3. **Salas en tiempo real** — código de sala, chat, sugerencias y votos con Socket.IO.
+3. **Salas en tiempo real** — código de sala, Match entre miembros, chat, sugerencias y votos con Socket.IO. ✅
 4. **Spotify, Jam y publicación** — login con Spotify, importar favoritas a la lista editable, enlace de Jam, PWA y despliegue.
