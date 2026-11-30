@@ -11,7 +11,7 @@ flowchart TD
     API --> S[Servicios de dominio]
     IO --> S
     S --> DB[(PostgreSQL)]
-    S -. Integración opcional y autorizada .-> SP[Spotify Web API]
+    S -->|OAuth PKCE + lectura de gustos| SP[Spotify Web API]
     SP -. Enlace Jam oficial .-> U[Aplicación Spotify del usuario]
 ```
 
@@ -27,7 +27,7 @@ Responsable de autenticación, autorización, validación, lógica del Match, ge
 PostgreSQL guarda usuarios, preferencias, salas, miembros, mensajes, sugerencias, votos y enlaces compartidos.
 
 ### Integración Spotify
-Módulo aislado y opcional. Debe ser posible deshabilitarlo sin romper el Match ni las salas.
+Es la forma principal de entrar. `routes/spotify.ts` hace el login (Authorization Code con PKCE, sin Client Secret) y `services/spotify.ts` lee los gustos. Se puede desactivar con `SPOTIFY_ENABLED=false`: entonces se entra con correo y todo lo demás sigue funcionando.
 
 ## 3.3 Arquitectura de carpetas
 
@@ -84,17 +84,23 @@ musicmatch/
 
 No crear microservicios en el MVP. Un backend modular es suficiente.
 
-## 3.5 Flujo de Match
+## 3.5 Flujo de entrada con Spotify
 
-1. Usuario A guarda selecciones.
-2. Usuario B guarda selecciones.
-3. El backend confirma que ambos tienen permiso para compararse.
-4. Normaliza nombres/IDs de los elementos.
-5. Calcula similitud de artistas y canciones.
-6. Devuelve porcentaje, coincidencias y explicación del método.
-7. No utiliza historial de escucha de Spotify.
+1. El usuario pulsa «Entrar con Spotify»; el backend genera `state` y `code_verifier` (PKCE), los guarda en una cookie temporal y redirige a Spotify.
+2. Spotify vuelve a `/api/spotify/callback` con un código; el backend comprueba `state` y lo cambia por un token.
+3. Con ese token lee `/me`, sus artistas y canciones top, sus últimas 50 reproducciones y hasta 200 canciones con Me gusta. El token no se guarda.
+4. Busca la cuenta con ese `spotifyId` o la crea; si ya había sesión con correo, vincula Spotify a esa cuenta.
+5. Reemplaza las preferencias de origen `SPOTIFY` (las manuales se conservan) y crea la sesión.
 
-## 3.6 Flujo de Jam
+## 3.6 Flujo de Match
+
+1. Los dos usuarios están en la misma sala.
+2. El backend confirma que ambos son miembros.
+3. Toma las preferencias de cada uno (Spotify + manuales) y normaliza los nombres.
+4. Calcula la similitud de Jaccard de artistas (60 %) y canciones (40 %).
+5. Devuelve porcentaje, coincidencias y explicación del método.
+
+## 3.7 Flujo de Jam
 
 1. Los participantes abren la sección Jam.
 2. Eligen presencial o remota.

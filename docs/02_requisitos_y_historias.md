@@ -4,11 +4,11 @@
 
 | ID | Requisito | Prioridad |
 |---|---|---|
-| RF-01 | Registrar e iniciar sesión en MusicMatch | MVP |
+| RF-01 | Entrar con Spotify (crea la cuenta si no existe); correo y contraseña como alternativa | MVP |
 | RF-02 | Cerrar sesión de forma segura | MVP |
 | RF-03 | Crear y editar perfil | MVP |
-| RF-04 | Añadir/eliminar artistas y canciones favoritas manualmente | MVP |
-| RF-05 | Calcular Match entre dos perfiles | MVP |
+| RF-04 | Leer de Spotify artistas y canciones top, recientes y con Me gusta; permitir añadir/eliminar a mano | MVP |
+| RF-05 | Calcular Match entre los miembros de una sala con esos gustos | MVP |
 | RF-06 | Crear sala privada con código aleatorio | MVP |
 | RF-07 | Unirse a sala con código válido | MVP |
 | RF-08 | Mostrar participantes de la sala | MVP |
@@ -16,7 +16,7 @@
 | RF-10 | Sugerir canciones y votar | MVP |
 | RF-11 | Compartir enlace de Jam y explicar requisitos | MVP |
 | RF-12 | Instalar PWA desde navegador compatible | MVP |
-| RF-13 | Integrar búsqueda Spotify opcional, sujeto a acceso/políticas | Posterior |
+| RF-13 | Actualizar los gustos desde Spotify cuando el usuario lo pida | MVP |
 | RF-14 | Eliminar cuenta y datos propios | MVP antes de publicación pública |
 
 ## 2.2 Requisitos no funcionales
@@ -27,21 +27,21 @@
 - Accesibilidad: etiquetas de formularios, foco visible y contraste suficiente.
 - Mantenibilidad: TypeScript, módulos y convenciones comunes.
 - Observabilidad: errores registrados sin contraseñas ni tokens.
-- Resiliencia: la app base funciona sin Spotify.
+- Resiliencia: si Spotify falla o está desactivado, se puede entrar con correo y la sala sigue funcionando.
 - Privacidad: recolectar solo los datos necesarios.
 
 ## 2.3 Historias de usuario
 
-### HU-01 — Crear cuenta
-Como usuario, quiero crear una cuenta para guardar mi perfil y mis gustos.
-**Aceptación:** correo válido, contraseña protegida, mensajes de error claros, correo único.
+### HU-01 — Entrar con Spotify
+Como usuario, quiero entrar con mi cuenta de Spotify para no tener que crear otra cuenta.
+**Aceptación:** si no tengo cuenta se crea con mi nombre de Spotify; si ya entré antes, se usa la misma; si cancelo o Spotify da error, veo un mensaje claro. También puedo crear una cuenta con correo y contraseña.
 
-### HU-02 — Elegir mis gustos
-Como usuario, quiero añadir artistas y canciones para expresar mis preferencias.
-**Aceptación:** puedo añadir, editar y eliminar elementos; no necesito conectar Spotify.
+### HU-02 — Mis gustos automáticos
+Como usuario, quiero que la app sepa qué música escucho sin escribirla.
+**Aceptación:** al entrar con Spotify se leen mis artistas y canciones más escuchados, mis recientes y mis Me gusta; veo cuántos se leyeron; puedo actualizarlos, añadir y borrar elementos a mano.
 
 ### HU-03 — Hacer Match
-Como usuario, quiero comparar mis selecciones con las de un amigo.
+Como usuario, quiero comparar mis gustos de Spotify con los de un amigo.
 **Aceptación:** ambos perfiles pertenecen a la sala; el resultado muestra el método y los elementos compartidos.
 
 ### HU-04 — Crear sala
@@ -60,9 +60,9 @@ Como participante, quiero sugerir canciones y votar.
 Como participante, quiero compartir un enlace oficial de Spotify Jam.
 **Aceptación:** se explica que MusicMatch no crea la Jam; el usuario inicia la Jam en Spotify y pega el enlace. La sala informa los requisitos de Free/Premium.
 
-### HU-08 — Seguir sin Spotify
-Como usuario Free o sin cuenta Spotify, quiero utilizar Match y salas sociales.
-**Aceptación:** registro, gustos, Match, chat y votos no dependen de Spotify.
+### HU-08 — Entrar sin Spotify
+Como usuario que no está en la lista de la app de Spotify, quiero poder usar las salas.
+**Aceptación:** puedo registrarme con correo, añadir gustos a mano, chatear y votar; el Match usa lo que añadí.
 
 ## 2.4 Definición de terminado (Definition of Done)
 
