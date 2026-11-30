@@ -43,3 +43,20 @@ export const messagesQuerySchema = z.object({
   before: z.string().datetime().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 })
+
+// Dominios donde Spotify genera los enlaces de invitación a una Jam.
+export const JAM_HOSTS = ['open.spotify.com', 'spotify.link', 'spotify.app.link']
+
+export const jamLinkSchema = z.object({
+  roomId: z.string().uuid(),
+  mode: z.enum(['PRESENTIAL', 'REMOTE']),
+  url: z
+    .string()
+    .trim()
+    .max(500)
+    .url('Enlace no válido')
+    .refine((value) => {
+      const u = new URL(value)
+      return u.protocol === 'https:' && JAM_HOSTS.includes(u.hostname)
+    }, 'Pega el enlace de invitación que te da Spotify (open.spotify.com o spotify.link)'),
+})

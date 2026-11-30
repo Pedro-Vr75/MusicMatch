@@ -13,7 +13,8 @@
     "db:up": "docker compose up -d db",
     "db:down": "docker compose down",
     "db:migrate": "npm run db:migrate -w backend",
-    "db:studio": "npx -w backend prisma studio"
+    "db:studio": "npx -w backend prisma studio",
+    "start": "npm run db:deploy -w backend && npm start -w backend"
   },
   "engines": {
     "node": ">=22"

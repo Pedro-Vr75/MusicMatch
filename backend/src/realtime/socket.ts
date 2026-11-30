@@ -4,9 +4,10 @@ import { Server, type Socket } from 'socket.io'
 import { z, ZodError } from 'zod'
 import { config } from '../config.js'
 import { AppError } from '../lib/errors.js'
+import { isAllowedOrigin } from '../middleware/origin.js'
 import { getSessionUser, SESSION_COOKIE, type PublicUser } from '../services/auth.js'
-import { assertMember, castVote, createMessage, createSuggestion } from '../services/rooms.js'
-import { messageSchema, suggestionSchema, voteSchema } from '../validators/rooms.js'
+import { assertMember, castVote, createMessage, createSuggestion, shareJamLink } from '../services/rooms.js'
+import { jamLinkSchema, messageSchema, suggestionSchema, voteSchema } from '../validators/rooms.js'
 import { roomChannel, sessionChannel, setIO, userChannel } from './emitter.js'
 
 type SocketData = { user: PublicUser; sessionId: string }
@@ -21,7 +22,7 @@ export function createSocketServer(httpServer: HttpServer) {
     // Igual que en la API: solo aceptamos conexiones desde nuestro frontend.
     allowRequest: (req, callback) => {
       const origin = req.headers.origin
-      callback(null, !origin || config.allowedOrigins.includes(origin))
+      callback(null, !origin || isAllowedOrigin(origin, req.headers.host))
     },
   })
 
@@ -99,6 +100,12 @@ export function createSocketServer(httpServer: HttpServer) {
       const result = await castVote(suggestionId, user.id, vote)
       io.to(roomChannel(result.roomId)).emit('vote:updated', result)
       return result
+    })
+
+    on('jam-link:share', jamLinkSchema, async ({ roomId, url, mode }) => {
+      const jam = await shareJamLink(roomId, user.id, url, mode)
+      io.to(roomChannel(roomId)).emit('jam-link:shared', { roomId, jam })
+      return jam
     })
 
     // Al desconectarse, avisamos a las salas en las que estaba.

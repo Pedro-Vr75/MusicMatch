@@ -49,6 +49,16 @@ export type RoomSummary = {
   createdAt: string
 }
 
+export type JamMode = 'PRESENTIAL' | 'REMOTE'
+
+export type JamLink = {
+  id: string
+  url: string
+  mode: JamMode
+  createdAt: string
+  createdBy: UserSummary
+}
+
 export type RoomDetails = {
   id: string
   code: string
@@ -57,6 +67,7 @@ export type RoomDetails = {
   active: boolean
   expiresAt: string
   members: (UserSummary & { joinedAt: string })[]
+  jam: JamLink | null
 }
 
 export type ChatMessage = {
@@ -77,3 +88,9 @@ export type Suggestion = {
 }
 
 export type MemberMatch = { user: UserSummary; result: MatchResult }
+
+export type TimeRange = 'short_term' | 'medium_term' | 'long_term'
+
+export type ImportItem =
+  | { type: 'ARTIST'; name: string; externalUrl: string | null }
+  | { type: 'TRACK'; name: string; artistName: string; externalUrl: string | null }

@@ -1,5 +1,6 @@
 import type {
   ChatMessage,
+  ImportItem,
   MemberMatch,
   NewPreference,
   Preference,
@@ -68,6 +69,16 @@ export const api = {
   deletePreference: (id: string) => request<void>('DELETE', `/preferences/${id}`),
   replacePreferences: (items: NewPreference[], source: 'MANUAL' | 'SPOTIFY') =>
     request<{ items: Preference[] }>('PUT', `/preferences?source=${source}`, { items }),
+
+  importPreferences: (items: NewPreference[], mode: 'merge' | 'replace') =>
+    request<{ items: Preference[] }>('POST', '/preferences/import', { items, mode }),
+
+  // Spotify
+  spotifyStatus: () => request<{ enabled: boolean }>('GET', '/spotify/status'),
+  spotifyImport: () => request<{ timeRange: string; items: ImportItem[]; createdAt: string }>('GET', '/spotify/import'),
+  discardSpotifyImport: () => request<void>('DELETE', '/spotify/import'),
+  /** El login con Spotify es una navegación completa, no un fetch. */
+  spotifyAuthUrl: (range: string) => `/api/spotify/auth?range=${encodeURIComponent(range)}`,
 
   // Salas
   listRooms: () => request<{ rooms: RoomSummary[] }>('GET', '/rooms'),

@@ -37,3 +37,8 @@ export const updatePreferenceSchema = z.object({
 export const replacePreferencesSchema = z.object({
   items: z.array(createPreferenceSchema).max(MAX_PER_TYPE * 2),
 })
+
+export const importPreferencesSchema = z.object({
+  mode: z.enum(['merge', 'replace']),
+  items: z.array(createPreferenceSchema).max(MAX_PER_TYPE * 2),
+})

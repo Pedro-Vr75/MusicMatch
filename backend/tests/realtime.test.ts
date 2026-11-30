@@ -125,3 +125,32 @@ describe('tiempo real', () => {
     expect(results.some((r) => r.error?.code === 'TOO_MANY_REQUESTS')).toBe(true)
   })
 })
+
+describe('Jam', () => {
+  it('comparte un enlace oficial de Spotify con la sala', async () => {
+    const { room, sa, sl } = await roomWithTwo()
+    const received = next<{ jam: { url: string; mode: string } }>(sl, 'jam-link:shared')
+    const res = await emit(sa, 'jam-link:share', {
+      roomId: room.id,
+      mode: 'REMOTE',
+      url: 'https://open.spotify.com/socialsession/abc123',
+    })
+    expect(res.ok).toBe(true)
+    expect((await received).jam.mode).toBe('REMOTE')
+  })
+
+  it('rechaza enlaces que no son de Spotify', async () => {
+    const { room, sa } = await roomWithTwo()
+    for (const url of ['https://evil.example/jam', 'http://open.spotify.com/x', 'javascript:alert(1)']) {
+      const res = await emit(sa, 'jam-link:share', { roomId: room.id, mode: 'REMOTE', url })
+      expect(res.error?.code).toBe('VALIDATION_ERROR')
+    }
+  })
+
+  it('la sala devuelve el último enlace compartido', async () => {
+    const { ana, room, sa } = await roomWithTwo()
+    await emit(sa, 'jam-link:share', { roomId: room.id, mode: 'PRESENTIAL', url: 'https://spotify.link/abc' })
+    const details = await ana.agent.get(`/api/rooms/${room.id}`)
+    expect(details.body.room.jam.url).toBe('https://spotify.link/abc')
+  })
+})

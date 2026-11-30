@@ -1,10 +1,12 @@
 import { NavLink, Outlet } from 'react-router'
 import { useAuth } from '../hooks/auth-context'
+import { OfflineBanner } from './OfflineBanner'
 
 export function Layout() {
   const { user } = useAuth()
   return (
     <>
+      <OfflineBanner />
       <header className="topbar">
         <NavLink to="/" className="brand">
           MusicMatch
