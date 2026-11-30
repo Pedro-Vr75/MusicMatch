@@ -21,6 +21,8 @@ export const updateMeSchema = z.object({
   username: usernameSchema.optional(),
 })
 
+// Con contraseña se confirma con ella; las cuentas de Spotify confirman escribiendo su nombre de usuario.
 export const deleteMeSchema = z.object({
-  password: z.string().min(1).max(128),
+  password: z.string().min(1).max(128).optional(),
+  confirmUsername: z.string().max(60).optional(),
 })

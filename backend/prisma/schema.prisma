@@ -13,22 +13,25 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  username     String   @unique
-  email        String   @unique
-  passwordHash String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id              String    @id @default(uuid())
+  username        String    @unique
+  // Las cuentas creadas con Spotify no tienen correo ni contraseña en MusicMatch.
+  email           String?   @unique
+  passwordHash    String?
+  // Id de la cuenta de Spotify (no es secreto). Permite entrar con Spotify.
+  spotifyId       String?   @unique
+  spotifySyncedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  sessions      Session[]
-  preferences   MusicPreference[]
-  hostedRooms   Room[]            @relation("HostedRooms")
-  memberships   RoomMember[]
-  messages      Message[]
-  suggestions   SongSuggestion[]
-  votes         SongVote[]
-  spotifyImport SpotifyImport?
-  jamLinks      JamLink[]
+  sessions    Session[]
+  preferences MusicPreference[]
+  hostedRooms Room[]            @relation("HostedRooms")
+  memberships RoomMember[]
+  messages    Message[]
+  suggestions SongSuggestion[]
+  votes       SongVote[]
+  jamLinks    JamLink[]
 }
 
 // Sesión de inicio de sesión. El navegador guarda un token aleatorio en una cookie
@@ -143,18 +146,6 @@ model SongVote {
   user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([suggestionId, userId])
-}
-
-// Borrador temporal de una importación desde Spotify. El usuario lo revisa y edita
-// antes de guardarlo en su lista; caduca a los 30 minutos. No guardamos tokens de Spotify.
-model SpotifyImport {
-  userId    String   @id
-  timeRange String
-  items     Json
-  createdAt DateTime @default(now())
-  expiresAt DateTime
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 enum JamMode {

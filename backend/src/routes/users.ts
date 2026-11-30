@@ -27,10 +27,14 @@ usersRouter.patch('/me', async (req, res) => {
 // Eliminar la cuenta borra también sesiones y preferencias (onDelete: Cascade).
 usersRouter.delete('/me', async (req, res) => {
   const me = currentUser(req)
-  const { password } = deleteMeSchema.parse(req.body)
+  const { password, confirmUsername } = deleteMeSchema.parse(req.body ?? {})
   const user = await prisma.user.findUniqueOrThrow({ where: { id: me.id } })
-  if (!(await verifyPassword(user.passwordHash, password))) {
-    throw new AppError(401, 'INVALID_CREDENTIALS', 'Contraseña incorrecta')
+  if (user.passwordHash) {
+    if (!password || !(await verifyPassword(user.passwordHash, password))) {
+      throw new AppError(401, 'INVALID_CREDENTIALS', 'Contraseña incorrecta')
+    }
+  } else if (confirmUsername?.trim().toLowerCase() !== user.username) {
+    throw new AppError(400, 'CONFIRMATION_REQUIRED', 'Escribe tu nombre de usuario para confirmar')
   }
   await prisma.user.delete({ where: { id: me.id } })
   disconnectUser(me.id)

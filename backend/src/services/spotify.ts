@@ -1,12 +1,14 @@
 /**
- * Integración opcional con Spotify (Web API oficial).
+ * Entrar con Spotify (Web API oficial, flujo Authorization Code con PKCE).
  *
- * Qué hace: con el permiso del usuario (scope "user-top-read") lee sus artistas y
- * canciones más escuchados y los deja como BORRADOR. El usuario los revisa, quita o
- * añade lo que quiera y confirma. El Match usa solo la lista confirmada.
+ * Al iniciar sesión leemos, con permiso del usuario:
+ *   - sus artistas y canciones más escuchados   (scope user-top-read)
+ *   - sus canciones guardadas con "Me gusta"     (scope user-library-read)
+ *   - lo último que ha escuchado                 (scope user-read-recently-played)
+ * y lo guardamos como su lista de gustos (editable). El Match de las salas usa esa lista.
  *
- * Qué NO hace: no guarda tokens de Spotify (se usan una vez y se descartan),
- * no reproduce audio y no crea ni controla Jams.
+ * No guardamos tokens de Spotify: se usan durante el inicio de sesión y se descartan.
+ * Para actualizar los datos, el usuario vuelve a pulsar "Entrar/Actualizar con Spotify".
  *
  * Desde febrero de 2026, una app en modo desarrollo necesita que el dueño tenga
  * Premium y admite como máximo 5 usuarios añadidos en "User Management".
@@ -16,18 +18,20 @@ import { z } from 'zod'
 import { config } from '../config.js'
 import { AppError } from '../lib/errors.js'
 
-export const SPOTIFY_SCOPES = ['user-top-read']
-export const TIME_RANGES = ['short_term', 'medium_term', 'long_term'] as const
-export type TimeRange = (typeof TIME_RANGES)[number]
-export const IMPORT_LIMIT = 20
+export const SPOTIFY_SCOPES = ['user-top-read', 'user-library-read', 'user-read-recently-played']
 
 const AUTHORIZE_URL = 'https://accounts.spotify.com/authorize'
 const TOKEN_URL = 'https://accounts.spotify.com/api/token'
 const API_URL = 'https://api.spotify.com/v1'
 
-export type ImportItem =
+/** Cuántas canciones guardadas leemos como máximo (páginas de 50). */
+export const LIKED_TRACKS_LIMIT = 200
+
+export type SpotifyItem =
   | { type: 'ARTIST'; name: string; externalUrl: string | null }
   | { type: 'TRACK'; name: string; artistName: string; externalUrl: string | null }
+
+export type SpotifyProfile = { id: string; displayName: string | null }
 
 // Permite cambiar fetch en las pruebas para simular a Spotify.
 let fetchImpl: typeof fetch = (...args) => fetch(...args)
@@ -36,7 +40,7 @@ export function setSpotifyFetch(f: typeof fetch) {
 }
 
 /** Datos para proteger el inicio de sesión: "state" contra CSRF y PKCE. */
-export function createAuthRequest(timeRange: TimeRange) {
+export function createAuthRequest(returnTo: string) {
   const state = randomBytes(16).toString('base64url')
   const codeVerifier = randomBytes(48).toString('base64url')
   const codeChallenge = createHash('sha256').update(codeVerifier).digest('base64url')
@@ -50,18 +54,16 @@ export function createAuthRequest(timeRange: TimeRange) {
     state,
     code_challenge_method: 'S256',
     code_challenge: codeChallenge,
-    show_dialog: 'false',
   }).toString()
 
-  return { url: url.toString(), cookie: { state, codeVerifier, timeRange } }
+  return { url: url.toString(), cookie: { state, codeVerifier, returnTo } }
 }
 
 const tokenSchema = z.object({ access_token: z.string(), token_type: z.string() })
 
 /**
  * Cambia el "code" que devuelve Spotify por un access token.
- * Usamos el flujo "Authorization Code con PKCE": no hace falta Client Secret,
- * así que no hay ningún secreto de Spotify que guardar.
+ * Con PKCE no hace falta Client Secret, así que no hay ningún secreto de Spotify que guardar.
  */
 export async function exchangeCode(code: string, codeVerifier: string) {
   const res = await spotifyFetch(TOKEN_URL, {
@@ -78,30 +80,57 @@ export async function exchangeCode(code: string, codeVerifier: string) {
   return tokenSchema.parse(await res.json()).access_token
 }
 
-const artistSchema = z.object({
-  name: z.string(),
-  external_urls: z.object({ spotify: z.string().optional() }).partial().optional(),
-})
+// ---------- Esquemas de lo que devuelve Spotify (solo los campos que usamos) ----------
+
+const urls = z.object({ spotify: z.string().optional() }).partial().optional()
+const artistSchema = z.object({ name: z.string(), external_urls: urls })
 const trackSchema = z.object({
   name: z.string(),
-  artists: z.array(z.object({ name: z.string() })).min(1),
-  external_urls: z.object({ spotify: z.string().optional() }).partial().optional(),
+  artists: z.array(z.object({ name: z.string(), external_urls: urls })).min(1),
+  external_urls: urls,
 })
-const page = <T extends z.ZodTypeAny>(item: T) => z.object({ items: z.array(item) })
+const profileSchema = z.object({ id: z.string(), display_name: z.string().nullable().optional() })
+const topArtistsSchema = z.object({ items: z.array(artistSchema) })
+const topTracksSchema = z.object({ items: z.array(trackSchema) })
+const savedTracksSchema = z.object({
+  items: z.array(z.object({ track: trackSchema.nullable() })),
+  next: z.string().nullable().optional(),
+})
+const recentSchema = z.object({ items: z.array(z.object({ track: trackSchema.nullable() })) })
 
-/** Lee los artistas y canciones más escuchados del usuario. */
-export async function fetchTopItems(accessToken: string, timeRange: TimeRange): Promise<ImportItem[]> {
-  const headers = { Authorization: `Bearer ${accessToken}` }
-  const query = `?limit=${IMPORT_LIMIT}&time_range=${timeRange}`
+/** Lee el perfil y los gustos del usuario en Spotify. */
+export async function fetchSpotifyData(accessToken: string) {
+  const get = async <T>(path: string, schema: z.ZodType<T>) => {
+    const res = await spotifyFetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${accessToken}` } })
+    return schema.parse(await res.json())
+  }
 
-  const [artistsRes, tracksRes] = await Promise.all([
-    spotifyFetch(`${API_URL}/me/top/artists${query}`, { headers }),
-    spotifyFetch(`${API_URL}/me/top/tracks${query}`, { headers }),
+  const [profile, topArtistsMid, topArtistsLong, topTracks, recent] = await Promise.all([
+    get('/me', profileSchema),
+    get('/me/top/artists?limit=50&time_range=medium_term', topArtistsSchema),
+    get('/me/top/artists?limit=50&time_range=long_term', topArtistsSchema),
+    get('/me/top/tracks?limit=50&time_range=medium_term', topTracksSchema),
+    get('/me/player/recently-played?limit=50', recentSchema),
   ])
-  const artists = page(artistSchema).parse(await artistsRes.json()).items
-  const tracks = page(trackSchema).parse(await tracksRes.json()).items
 
-  return [
+  // Canciones con "Me gusta", de 50 en 50.
+  const liked: z.infer<typeof trackSchema>[] = []
+  for (let offset = 0; offset < LIKED_TRACKS_LIMIT; offset += 50) {
+    const page = await get(`/me/tracks?limit=50&offset=${offset}`, savedTracksSchema)
+    page.items.forEach((i) => i.track && liked.push(i.track))
+    if (!page.next || page.items.length < 50) break
+  }
+
+  const tracks = [...topTracks.items, ...liked, ...recent.items.flatMap((i) => (i.track ? [i.track] : []))]
+
+  // Artistas: primero los más escuchados y después los de tus canciones (favoritas, top y recientes).
+  const artists = [
+    ...topArtistsMid.items,
+    ...topArtistsLong.items,
+    ...tracks.map((t) => t.artists[0]),
+  ]
+
+  const items: SpotifyItem[] = [
     ...artists.map((a) => ({
       type: 'ARTIST' as const,
       name: a.name.slice(0, 120),
@@ -114,6 +143,12 @@ export async function fetchTopItems(accessToken: string, timeRange: TimeRange): 
       externalUrl: t.external_urls?.spotify ?? null,
     })),
   ]
+
+  return {
+    profile: { id: profile.id, displayName: profile.display_name ?? null } satisfies SpotifyProfile,
+    items,
+    counts: { topArtists: topArtistsMid.items.length, topTracks: topTracks.items.length, liked: liked.length, recent: recent.items.length },
+  }
 }
 
 /** fetch con tiempo límite y errores de Spotify traducidos a mensajes claros. */

@@ -27,7 +27,7 @@ function toRow(userId: string, input: CreatePreferenceInput, source: Source) {
 export function listPreferences(userId: string) {
   return prisma.musicPreference.findMany({
     where: { userId },
-    orderBy: [{ type: 'asc' }, { createdAt: 'asc' }],
+    orderBy: [{ type: 'asc' }, { createdAt: 'asc' }, { name: 'asc' }],
   })
 }
 
@@ -93,35 +93,35 @@ export async function replacePreferences(userId: string, items: CreatePreference
 }
 
 /**
- * Guarda elementos importados (p. ej. desde Spotify) ya revisados por el usuario.
- * - merge: los añade a la lista actual, saltando los que ya estaban.
- * - replace: sustituye la lista entera.
+ * Guarda lo que trajimos de Spotify como gustos del usuario.
+ * Sustituye lo que vino de Spotify la vez anterior y conserva lo que el usuario
+ * añadió a mano (sin duplicar). Si hay demasiados, se queda con los primeros
+ * (los más escuchados van primero).
  */
-export async function importPreferences(
+export async function syncSpotifyPreferences(
   userId: string,
-  items: CreatePreferenceInput[],
-  mode: 'merge' | 'replace',
-  source: Source,
+  items: ({ type: 'ARTIST'; name: string; externalUrl: string | null } | { type: 'TRACK'; name: string; artistName: string; externalUrl: string | null })[],
 ) {
-  if (mode === 'replace') return replacePreferences(userId, items, source)
+  const manual = await prisma.musicPreference.findMany({ where: { userId, source: 'MANUAL' } })
+  const seen = new Set(manual.map((p) => `${p.type}:${p.normalizedName}`))
+  const perType = { ARTIST: manual.filter((p) => p.type === 'ARTIST').length, TRACK: manual.filter((p) => p.type === 'TRACK').length }
 
-  const current = await listPreferences(userId)
-  const existing = new Set(current.map((p) => `${p.type}:${p.normalizedName}`))
-  const seen = new Set<string>()
-  const rows = items
-    .map((i) => toRow(userId, i, source))
-    .filter((r) => {
-      const k = `${r.type}:${r.normalizedName}`
-      if (existing.has(k) || seen.has(k)) return false
-      seen.add(k)
-      return true
-    })
-  for (const type of ['ARTIST', 'TRACK'] as const) {
-    const total = current.filter((p) => p.type === type).length + rows.filter((r) => r.type === type).length
-    if (total > MAX_PER_TYPE) throw badRequest(`Máximo ${MAX_PER_TYPE} elementos por tipo: quita algunos antes de importar`)
+  const rows = []
+  for (const item of items) {
+    const row = toRow(userId, item, 'SPOTIFY')
+    const k = `${row.type}:${row.normalizedName}`
+    if (!row.normalizedName || seen.has(k) || perType[row.type] >= MAX_PER_TYPE) continue
+    seen.add(k)
+    perType[row.type]++
+    rows.push(row)
   }
-  await prisma.musicPreference.createMany({ data: rows, skipDuplicates: true })
-  return listPreferences(userId)
+
+  await prisma.$transaction([
+    prisma.musicPreference.deleteMany({ where: { userId, source: 'SPOTIFY' } }),
+    prisma.musicPreference.createMany({ data: rows }),
+    prisma.user.update({ where: { id: userId }, data: { spotifySyncedAt: new Date() } }),
+  ])
+  return { artists: rows.filter((r) => r.type === 'ARTIST').length, tracks: rows.filter((r) => r.type === 'TRACK').length }
 }
 
 /** Preferencias de un usuario en el formato que usa el algoritmo de Match. */
