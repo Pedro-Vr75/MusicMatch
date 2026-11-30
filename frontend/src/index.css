@@ -489,3 +489,109 @@ button:disabled {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ---------- Spotify y Jam ---------- */
+
+.button--spotify {
+  background: #1db954;
+  border-color: #1db954;
+  color: #0b0b0b;
+  font-weight: 600;
+}
+
+.spotify-card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.spotify-card > div:first-child {
+  flex: 1 1 18rem;
+}
+
+.spotify-card h2 {
+  margin-bottom: 0.25rem;
+}
+
+.spotify-card .inline-form {
+  margin: 0;
+}
+
+.pref-list li.deselected {
+  opacity: 0.5;
+}
+
+.pref-list input.grow {
+  flex: 1 1 6rem;
+}
+
+.pref-list input[type='checkbox'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex-shrink: 0;
+}
+
+.mode-picker {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.mode-picker legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.segmented button {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+.segmented button.on {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.notice {
+  border-left: 3px solid var(--accent);
+  padding-left: 0.6rem;
+}
+
+.steps {
+  padding-left: 1.25rem;
+  color: var(--muted);
+}
+
+.jam-current {
+  padding: 0.75rem;
+  margin-bottom: 1rem;
+  border-radius: 8px;
+  background: #1db95418;
+  border: 1px solid #1db95455;
+}
+
+.jam-current p {
+  margin: 0 0 0.5rem;
+}
+
+/* ---------- PWA ---------- */
+
+.offline-banner {
+  background: var(--error);
+  color: #fff;
+  text-align: center;
+  padding: 0.35rem 1rem;
+  font-size: 0.9rem;
+}

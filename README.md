@@ -58,6 +58,7 @@ Si no usas Docker, instala PostgreSQL, crea un usuario `musicmatch` (contraseña
 | `npm test`          | Pruebas del backend                                    |
 | `npm run typecheck` | Comprueba tipos de TypeScript en los dos proyectos     |
 | `npm run build`     | Compila backend y frontend para producción             |
+| `npm start`         | Aplica migraciones y arranca en modo producción (después de `build`) |
 | `npm run db:up`     | Arranca PostgreSQL con Docker                          |
 | `npm run db:down`   | Para PostgreSQL                                        |
 | `npm run db:migrate` | Aplica cambios del modelo de datos (`backend/prisma/schema.prisma`) |
@@ -86,6 +87,33 @@ El chat, las canciones propuestas, los votos y quién está conectado van por **
 
 Para probarlo en local abre dos navegadores distintos (o uno normal y otro en incógnito), crea una cuenta en cada uno y entra a la misma sala.
 
+## Spotify (opcional)
+
+La app funciona entera sin Spotify. Si quieres importar tus artistas y canciones más escuchados:
+
+1. Entra en [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) con una cuenta **Premium** y crea una app (marca **Web API**).
+2. Redirect URI: `http://127.0.0.1:5173/api/spotify/callback` (exactamente así, con `127.0.0.1`).
+3. En **User Management** añade el correo de Spotify de cada persona que vaya a importar. En modo desarrollo el máximo es 5.
+4. En `backend/.env` pon `SPOTIFY_ENABLED=true` y `SPOTIFY_CLIENT_ID=<tu Client ID>`. No hace falta Client Secret (usamos PKCE).
+5. Reinicia `npm run dev`. En **Mis gustos** aparecerá **Conectar con Spotify**.
+
+Qué pasa por dentro: MusicMatch pide solo el permiso `user-top-read`, lee tus 20 artistas y 20 canciones más escuchados del periodo que elijas y te los enseña como **borrador**. Puedes desmarcar o corregir cada uno, y eliges si se añaden a tu lista o la reemplazan. El token de Spotify se usa una vez y no se guarda. El Match solo usa la lista que tú confirmas.
+
+## Spotify Jam
+
+MusicMatch no crea ni controla Jams ni reproduce música. El anfitrión inicia la Jam en la app de Spotify, copia el enlace de invitación y lo pega en la sala; el resto lo abre con **Abrir en Spotify**. Solo se aceptan enlaces de `open.spotify.com`, `spotify.link` y `spotify.app.link`.
+
+- **Remota** (cada uno en su casa): ambos necesitan Premium.
+- **Presencial** (en el mismo sitio): el anfitrión necesita Premium; los invitados Free pueden unirse según las condiciones de Spotify.
+
+## PWA
+
+La app se puede instalar en el móvil y en la computadora (manifest + service worker con `vite-plugin-pwa`). Sin conexión se abre y muestra un aviso, pero no guarda cambios ni chatea. El service worker solo guarda en caché los archivos de la app, nunca respuestas de la API. Para probar la instalación en local: `npm run build` y luego `NODE_ENV=production npm start`.
+
+## Publicar
+
+Ver [`docs/14_despliegue.md`](docs/14_despliegue.md).
+
 ## El Match
 
 Es una métrica propia de MusicMatch, no de Spotify. Compara las listas que cada uno eligió con la similitud de Jaccard (elementos en común ÷ elementos distintos entre los dos) y combina artistas (60 %) y canciones (40 %). Se calcula entre los miembros de una sala, así nadie puede ver tus gustos sin que le hayas invitado. Los nombres se comparan sin mayúsculas, espacios extra ni acentos. El código está en `backend/src/services/match.ts`.
@@ -95,4 +123,4 @@ Es una métrica propia de MusicMatch, no de Spotify. Compara las listas que cada
 1. **Base del proyecto** — estructura, `/api/health`, plantillas. ✅
 2. **Producto base** — PostgreSQL + Prisma, registro y login, lista editable de canciones y artistas, algoritmo de Match con pruebas. ✅
 3. **Salas en tiempo real** — código de sala, Match entre miembros, chat, sugerencias y votos con Socket.IO. ✅
-4. **Spotify, Jam y publicación** — login con Spotify, importar favoritas a la lista editable, enlace de Jam, PWA y despliegue.
+4. **Spotify, Jam y publicación** — importar favoritas de Spotify a la lista editable, compartir enlace de Jam, PWA instalable y guía de despliegue. ✅

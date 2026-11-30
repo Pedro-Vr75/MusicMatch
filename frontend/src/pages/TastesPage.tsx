@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { errorText } from '../services/errors'
 import { PreferenceList } from '../components/PreferenceList'
+import { SpotifyImportCard } from '../components/SpotifyImportCard'
 import { api } from '../services/api'
 import type { Preference } from '../types/api'
 
@@ -47,6 +48,7 @@ export function TastesPage() {
         Esta lista es la que se usa para calcular el Match con tus amigos. Puedes cambiarla cuando quieras.
       </p>
       <ErrorMessage error={error} />
+      <SpotifyImportCard />
 
       <div className="two-columns">
         <PreferenceList

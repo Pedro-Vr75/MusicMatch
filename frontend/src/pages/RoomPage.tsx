@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 import { Chat } from '../components/Chat'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { JamPanel } from '../components/JamPanel'
 import { MatchPanel } from '../components/MatchPanel'
 import { Suggestions } from '../components/Suggestions'
 import { useAuth } from '../hooks/auth-context'
@@ -12,8 +13,20 @@ import { errorText } from '../services/errors'
 export function RoomPage() {
   const { id = '' } = useParams()
   const { user } = useAuth()
-  const { room, setRoom, messages, suggestions, onlineIds, connected, error, loading, sendMessage, suggest, vote } =
-    useRoom(id)
+  const {
+    room,
+    setRoom,
+    messages,
+    suggestions,
+    onlineIds,
+    connected,
+    error,
+    loading,
+    sendMessage,
+    suggest,
+    vote,
+    shareJam,
+  } = useRoom(id)
   const [copied, setCopied] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -82,7 +95,10 @@ export function RoomPage() {
           <MatchPanel roomId={room.id} memberCount={room.members.length} />
           <Suggestions suggestions={suggestions} meId={user.id} disabled={disabled} onSuggest={suggest} onVote={vote} />
         </div>
-        <Chat messages={messages} meId={user.id} disabled={disabled} onSend={sendMessage} />
+        <div className="room-col">
+          <Chat messages={messages} meId={user.id} disabled={disabled} onSend={sendMessage} />
+          <JamPanel jam={room.jam} meId={user.id} disabled={disabled} onShare={shareJam} />
+        </div>
       </div>
     </section>
   )

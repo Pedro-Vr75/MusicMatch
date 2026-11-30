@@ -62,3 +62,29 @@ describe('preferencias', () => {
     expect(res.body.items.every((i: { source: string }) => i.source === 'SPOTIFY')).toBe(true)
   })
 })
+
+describe('importar elementos revisados', () => {
+  it('merge añade sin duplicar y conserva lo manual', async () => {
+    const { agent } = await signUp('ana')
+    await agent.post('/api/preferences').send({ type: 'ARTIST', name: 'Shakira' })
+    const res = await agent.post('/api/preferences/import').send({
+      mode: 'merge',
+      items: [
+        { type: 'ARTIST', name: 'shakira' },
+        { type: 'ARTIST', name: 'Feid' },
+      ],
+    })
+    expect(res.status).toBe(200)
+    const sources = Object.fromEntries(res.body.items.map((i: { name: string; source: string }) => [i.name, i.source]))
+    expect(sources).toEqual({ Shakira: 'MANUAL', Feid: 'SPOTIFY' })
+  })
+
+  it('replace sustituye la lista', async () => {
+    const { agent } = await signUp('ana')
+    await agent.post('/api/preferences').send({ type: 'ARTIST', name: 'Shakira' })
+    const res = await agent
+      .post('/api/preferences/import')
+      .send({ mode: 'replace', items: [{ type: 'ARTIST', name: 'Feid' }] })
+    expect(res.body.items.map((i: { name: string }) => i.name)).toEqual(['Feid'])
+  })
+})

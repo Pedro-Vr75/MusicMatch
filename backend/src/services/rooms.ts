@@ -101,7 +101,10 @@ export async function getRoomDetails(roomId: string, userId: string) {
   await assertMember(roomId, userId)
   const room = await prisma.room.findUniqueOrThrow({
     where: { id: roomId },
-    include: { members: { include: { user: userSummary }, orderBy: { joinedAt: 'asc' } } },
+    include: {
+      members: { include: { user: userSummary }, orderBy: { joinedAt: 'asc' } },
+      jamLinks: { include: { createdBy: userSummary }, orderBy: { createdAt: 'desc' }, take: 1 },
+    },
   })
   return {
     id: room.id,
@@ -111,7 +114,21 @@ export async function getRoomDetails(roomId: string, userId: string) {
     active: isActive(room),
     expiresAt: room.expiresAt,
     members: room.members.map((m) => ({ ...m.user, joinedAt: m.joinedAt })),
+    jam: room.jamLinks[0] ? formatJam(room.jamLinks[0]) : null,
   }
+}
+
+type JamRow = { id: string; url: string; mode: string; createdAt: Date; createdBy: { id: string; username: string } }
+const formatJam = (j: JamRow) => ({ id: j.id, url: j.url, mode: j.mode, createdAt: j.createdAt, createdBy: j.createdBy })
+
+/** Guarda el enlace de Jam que alguien pegó. MusicMatch no crea la Jam: la crea Spotify. */
+export async function shareJamLink(roomId: string, userId: string, url: string, mode: 'PRESENTIAL' | 'REMOTE') {
+  await assertActiveMember(roomId, userId)
+  const jam = await prisma.jamLink.create({
+    data: { roomId, createdById: userId, url, mode },
+    include: { createdBy: userSummary },
+  })
+  return formatJam(jam)
 }
 
 export async function closeRoom(roomId: string, userId: string) {

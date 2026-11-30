@@ -92,6 +92,38 @@ export async function replacePreferences(userId: string, items: CreatePreference
   return listPreferences(userId)
 }
 
+/**
+ * Guarda elementos importados (p. ej. desde Spotify) ya revisados por el usuario.
+ * - merge: los añade a la lista actual, saltando los que ya estaban.
+ * - replace: sustituye la lista entera.
+ */
+export async function importPreferences(
+  userId: string,
+  items: CreatePreferenceInput[],
+  mode: 'merge' | 'replace',
+  source: Source,
+) {
+  if (mode === 'replace') return replacePreferences(userId, items, source)
+
+  const current = await listPreferences(userId)
+  const existing = new Set(current.map((p) => `${p.type}:${p.normalizedName}`))
+  const seen = new Set<string>()
+  const rows = items
+    .map((i) => toRow(userId, i, source))
+    .filter((r) => {
+      const k = `${r.type}:${r.normalizedName}`
+      if (existing.has(k) || seen.has(k)) return false
+      seen.add(k)
+      return true
+    })
+  for (const type of ['ARTIST', 'TRACK'] as const) {
+    const total = current.filter((p) => p.type === type).length + rows.filter((r) => r.type === type).length
+    if (total > MAX_PER_TYPE) throw badRequest(`Máximo ${MAX_PER_TYPE} elementos por tipo: quita algunos antes de importar`)
+  }
+  await prisma.musicPreference.createMany({ data: rows, skipDuplicates: true })
+  return listPreferences(userId)
+}
+
 /** Preferencias de un usuario en el formato que usa el algoritmo de Match. */
 export async function matchItemsFor(userId: string) {
   const prefs = await listPreferences(userId)

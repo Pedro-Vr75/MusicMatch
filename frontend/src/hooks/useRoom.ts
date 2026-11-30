@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../services/api'
 import { emitAck, getSocket } from '../services/socket'
-import type { ChatMessage, RoomDetails, Suggestion } from '../types/api'
+import type { ChatMessage, JamLink, JamMode, RoomDetails, Suggestion } from '../types/api'
 
 /**
  * Carga una sala y la mantiene al día en tiempo real:
@@ -48,6 +48,9 @@ export function useRoom(roomId: string) {
       if (p.roomId === roomId) setOnlineIds(p.onlineUserIds)
     }
     const onClosed = () => setRoom((prev) => (prev ? { ...prev, active: false } : prev))
+    const onJam = (p: { roomId: string; jam: JamLink }) => {
+      if (p.roomId === roomId) setRoom((prev) => (prev ? { ...prev, jam: p.jam } : prev))
+    }
 
     if (socket.connected) join()
     socket.on('connect', join)
@@ -58,6 +61,7 @@ export function useRoom(roomId: string) {
     socket.on('room:members-updated', onMembers)
     socket.on('room:presence', onPresence)
     socket.on('room:closed', onClosed)
+    socket.on('jam-link:shared', onJam)
 
     return () => {
       cancelled = true
@@ -70,6 +74,7 @@ export function useRoom(roomId: string) {
       socket.off('room:members-updated', onMembers)
       socket.off('room:presence', onPresence)
       socket.off('room:closed', onClosed)
+      socket.off('jam-link:shared', onJam)
     }
   }, [roomId])
 
@@ -84,5 +89,10 @@ export function useRoom(roomId: string) {
   )
   const vote = useCallback((suggestionId: string, value: boolean) => emitAck('vote:cast', { suggestionId, vote: value }), [])
 
-  return { room, setRoom, messages, suggestions, onlineIds, connected, error, loading, sendMessage, suggest, vote }
+  const shareJam = useCallback(
+    (url: string, mode: JamMode) => emitAck<JamLink>('jam-link:share', { roomId, url, mode }),
+    [roomId],
+  )
+
+  return { room, setRoom, messages, suggestions, onlineIds, connected, error, loading, sendMessage, suggest, vote, shareJam }
 }

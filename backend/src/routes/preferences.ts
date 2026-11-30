@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { currentUser, requireAuth } from '../middleware/auth.js'
 import {
   addPreference,
+  importPreferences,
   deletePreference,
   listPreferences,
   replacePreferences,
@@ -10,6 +11,7 @@ import {
 } from '../services/preferences.js'
 import {
   createPreferenceSchema,
+  importPreferencesSchema,
   replacePreferencesSchema,
   updatePreferenceSchema,
 } from '../validators/preferences.js'
@@ -33,6 +35,12 @@ preferencesRouter.put('/', async (req, res) => {
   const { items } = replacePreferencesSchema.parse(req.body)
   const source = req.query.source === 'SPOTIFY' ? 'SPOTIFY' : 'MANUAL'
   res.json({ items: await replacePreferences(currentUser(req).id, items, source) })
+})
+
+// Guarda lo que el usuario confirmó de una importación desde Spotify.
+preferencesRouter.post('/import', async (req, res) => {
+  const { mode, items } = importPreferencesSchema.parse(req.body)
+  res.json({ items: await importPreferences(currentUser(req).id, items, mode, 'SPOTIFY') })
 })
 
 preferencesRouter.patch('/:id', async (req, res) => {
