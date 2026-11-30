@@ -1,13 +1,62 @@
-export type HealthResponse = {
-  status: 'ok'
-  app: string
+import type { NewPreference, Preference, User } from '../types/api'
+
+/** Error con el mensaje que envía el backend, listo para mostrar al usuario. */
+export class ApiError extends Error {
+  status: number
+  code: string
+  fields: { path: string; message: string }[]
+
+  constructor(status: number, code: string, message: string, fields: ApiError['fields'] = []) {
+    super(message)
+    this.status = status
+    this.code = code
+    this.fields = fields
+  }
 }
 
-/** Pregunta al backend si está vivo. Lanza un error si no responde bien. */
-export async function getHealth(): Promise<HealthResponse> {
-  const res = await fetch('/api/health')
-  if (!res.ok) {
-    throw new Error(`El backend respondió ${res.status}`)
+/** Hace una petición al backend. Las cookies de sesión viajan solas (mismo origen). */
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(`/api${path}`, {
+      method,
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: 'same-origin',
+    })
+  } catch {
+    throw new ApiError(0, 'NETWORK', 'No hay conexión con el servidor')
   }
-  return res.json() as Promise<HealthResponse>
+  if (res.status === 204) return undefined as T
+
+  const data = await res.json().catch(() => null)
+  if (!res.ok) {
+    const err = data?.error
+    const fields = err?.fields ?? []
+    const detail = fields.length ? `: ${fields.map((f: { message: string }) => f.message).join(', ')}` : ''
+    throw new ApiError(res.status, err?.code ?? 'UNKNOWN', `${err?.message ?? 'Error inesperado'}${detail}`, fields)
+  }
+  return data as T
+}
+
+export const api = {
+  health: () => request<{ status: 'ok'; app: string }>('GET', '/health'),
+
+  // Autenticación
+  me: () => request<{ user: User }>('GET', '/users/me'),
+  register: (input: { username: string; email: string; password: string }) =>
+    request<{ user: User }>('POST', '/auth/register', input),
+  login: (input: { email: string; password: string }) => request<{ user: User }>('POST', '/auth/login', input),
+  logout: () => request<void>('POST', '/auth/logout'),
+  updateMe: (input: { username: string }) => request<{ user: User }>('PATCH', '/users/me', input),
+  deleteMe: (password: string) => request<void>('DELETE', '/users/me', { password }),
+
+  // Gustos
+  listPreferences: () => request<{ items: Preference[] }>('GET', '/preferences'),
+  addPreference: (input: NewPreference) => request<{ item: Preference }>('POST', '/preferences', input),
+  updatePreference: (id: string, patch: { name?: string; artistName?: string }) =>
+    request<{ item: Preference }>('PATCH', `/preferences/${id}`, patch),
+  deletePreference: (id: string) => request<void>('DELETE', `/preferences/${id}`),
+  replacePreferences: (items: NewPreference[], source: 'MANUAL' | 'SPOTIFY') =>
+    request<{ items: Preference[] }>('PUT', `/preferences?source=${source}`, { items }),
 }

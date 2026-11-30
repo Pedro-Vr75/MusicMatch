@@ -11,7 +11,9 @@
     "test": "npm test -w backend",
     "typecheck": "npm run typecheck -w backend && npm run build -w frontend",
     "db:up": "docker compose up -d db",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "db:migrate": "npm run db:migrate -w backend",
+    "db:studio": "npx -w backend prisma studio"
   },
   "engines": {
     "node": ">=22"
