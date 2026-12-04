@@ -31,6 +31,21 @@ describe('salas', () => {
     expect((await ana.agent.get(`/api/rooms/${room.id}`)).body.room.members).toHaveLength(2)
   })
 
+  it('los miembros muestran si declararon Spotify Premium', async () => {
+    const ana = await signUp('ana')
+    const leo = await signUp('leo')
+    await ana.agent.patch('/api/users/me').send({ spotifyPremium: true })
+    const room = await createRoom(ana.agent)
+    await leo.agent.post('/api/rooms/join').send({ code: room.code })
+
+    const res = await leo.agent.get(`/api/rooms/${room.id}`)
+    const members = res.body.room.members as { username: string; spotifyPremium: boolean | null }[]
+    expect(members.map((m) => [m.username, m.spotifyPremium])).toEqual([
+      ['ana', true],
+      ['leo', null],
+    ])
+  })
+
   it('código inexistente da 404 y mal formado da 400', async () => {
     const leo = await signUp('leo')
     expect((await leo.agent.post('/api/rooms/join').send({ code: 'ZZZZZZZZ' })).status).toBe(404)

@@ -19,6 +19,8 @@ export const loginSchema = z.object({
 
 export const updateMeSchema = z.object({
   username: usernameSchema.optional(),
+  // true = tiene Premium, false = Free, null = prefiere no decirlo.
+  spotifyPremium: z.boolean().nullable().optional(),
 })
 
 // Con contraseña se confirma con ella; las cuentas de Spotify confirman escribiendo su nombre de usuario.

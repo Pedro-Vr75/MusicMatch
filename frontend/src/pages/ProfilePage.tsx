@@ -5,10 +5,17 @@ import { errorText } from '../services/errors'
 import { useAuth } from '../hooks/auth-context'
 import { api } from '../services/api'
 
+const PREMIUM_OPTIONS: { value: boolean | null; label: string }[] = [
+  { value: true, label: 'Sí, tengo Premium' },
+  { value: false, label: 'No, uso Spotify Free' },
+  { value: null, label: 'Prefiero no decirlo' },
+]
+
 export function ProfilePage() {
   const { user, setUser, logout } = useAuth()
   const navigate = useNavigate()
   const [username, setUsername] = useState(user?.username ?? '')
+  const [premium, setPremium] = useState<boolean | null>(user?.spotifyPremium ?? null)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [deleteConfirm, setDeleteConfirm] = useState('')
@@ -21,7 +28,7 @@ export function ProfilePage() {
     setError(null)
     setSaved(false)
     try {
-      const res = await api.updateMe({ username })
+      const res = await api.updateMe({ username, spotifyPremium: premium })
       setUser(res.user)
       setSaved(true)
     } catch (err) {
@@ -54,6 +61,24 @@ export function ProfilePage() {
           Nombre de usuario
           <input value={username} onChange={(e) => setUsername(e.target.value)} required minLength={3} maxLength={30} />
         </label>
+        <fieldset className="choice">
+          <legend>¿Tienes Spotify Premium?</legend>
+          {PREMIUM_OPTIONS.map((o) => (
+            <label key={String(o.value)} className="choice__option">
+              <input
+                type="radio"
+                name="spotifyPremium"
+                checked={premium === o.value}
+                onChange={() => setPremium(o.value)}
+              />
+              {o.label}
+            </label>
+          ))}
+          <p className="muted small">
+            Spotify no nos dice tu plan, así que lo indicas tú. Sirve para avisar en la sala quién puede unirse a una Jam
+            remota.
+          </p>
+        </fieldset>
         <ErrorMessage error={error} />
         {saved && <p className="success">Guardado</p>}
         <button type="submit">Guardar</button>

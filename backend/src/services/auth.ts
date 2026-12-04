@@ -14,6 +14,7 @@ export type PublicUser = {
   hasPassword: boolean
   spotifyLinked: boolean
   spotifySyncedAt: Date | null
+  spotifyPremium: boolean | null
 }
 
 type UserRow = {
@@ -24,6 +25,7 @@ type UserRow = {
   passwordHash: string | null
   spotifyId: string | null
   spotifySyncedAt: Date | null
+  spotifyPremium: boolean | null
 }
 
 export function toPublicUser(u: UserRow): PublicUser {
@@ -35,6 +37,7 @@ export function toPublicUser(u: UserRow): PublicUser {
     hasPassword: u.passwordHash !== null,
     spotifyLinked: u.spotifyId !== null,
     spotifySyncedAt: u.spotifySyncedAt,
+    spotifyPremium: u.spotifyPremium,
   }
 }
 
