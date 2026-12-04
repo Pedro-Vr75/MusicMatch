@@ -50,6 +50,15 @@ Para modalidad remota, mostrar antes de continuar: «Ambos participantes necesit
 
 Para modalidad presencial, mostrar: «El anfitrión necesita Premium. Los invitados Free pueden participar conforme a las condiciones de Spotify».
 
+### Plan de cada persona (Premium o Free)
+
+Spotify no informa el plan a las apps en modo desarrollo: desde febrero de 2026 el campo `product` ya no aparece en `GET /me` para ellas (solo en apps con cuota extendida). Por eso cada persona lo indica en **Mi perfil** («Sí, tengo Premium», «No, uso Spotify Free» o «Prefiero no decirlo»), y se guarda en `User.spotifyPremium` (`true`, `false` o `null`).
+
+- En la sala, quien marcó Premium lleva la etiqueta **Premium**.
+- En modalidad remota se avisa quién no tiene Premium y quién no lo ha indicado.
+- En modalidad presencial se avisa a quien marcó Free que otra persona con Premium tendrá que iniciar la Jam.
+- Es lo que dice cada persona, no un dato verificado: MusicMatch nunca bloquea a nadie por esto, solo avisa.
+
 ## 6.6 OAuth y credenciales
 
 - La app de Spotify for Developers se crea con **Web API** y la Redirect URI `http://127.0.0.1:5173/api/spotify/callback` (en producción, la de tu dominio).

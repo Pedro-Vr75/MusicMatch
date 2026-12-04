@@ -9,6 +9,8 @@ export type User = {
   hasPassword: boolean
   spotifyLinked: boolean
   spotifySyncedAt: string | null
+  /** Lo marca la propia persona: true = Premium, false = Free, null = no lo dijo */
+  spotifyPremium: boolean | null
 }
 
 export type PreferenceType = 'ARTIST' | 'TRACK'
@@ -63,6 +65,8 @@ export type JamLink = {
   createdBy: UserSummary
 }
 
+export type RoomMember = UserSummary & { joinedAt: string; spotifyPremium: boolean | null }
+
 export type RoomDetails = {
   id: string
   code: string
@@ -70,7 +74,7 @@ export type RoomDetails = {
   hostId: string
   active: boolean
   expiresAt: string
-  members: (UserSummary & { joinedAt: string })[]
+  members: RoomMember[]
   jam: JamLink | null
 }
 

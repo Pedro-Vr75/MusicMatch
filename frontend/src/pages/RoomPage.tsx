@@ -85,6 +85,7 @@ export function RoomPage() {
             <span className={onlineIds.includes(m.id) ? 'dot dot--on' : 'dot'} aria-hidden="true" />
             {m.id === user.id ? `${m.username} (tú)` : m.username}
             {m.id === room.hostId && <span className="muted small"> · anfitrión</span>}
+            {m.spotifyPremium && <span className="badge">Premium</span>}
             <span className="sr-only">{onlineIds.includes(m.id) ? ' conectado' : ' desconectado'}</span>
           </li>
         ))}
@@ -97,7 +98,7 @@ export function RoomPage() {
         </div>
         <div className="room-col">
           <Chat messages={messages} meId={user.id} disabled={disabled} onSend={sendMessage} />
-          <JamPanel jam={room.jam} meId={user.id} disabled={disabled} onShare={shareJam} />
+          <JamPanel jam={room.jam} meId={user.id} members={room.members} disabled={disabled} onShare={shareJam} />
         </div>
       </div>
     </section>

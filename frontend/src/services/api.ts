@@ -57,7 +57,7 @@ export const api = {
     request<{ user: User }>('POST', '/auth/register', input),
   login: (input: { email: string; password: string }) => request<{ user: User }>('POST', '/auth/login', input),
   logout: () => request<void>('POST', '/auth/logout'),
-  updateMe: (input: { username: string }) => request<{ user: User }>('PATCH', '/users/me', input),
+  updateMe: (input: { username?: string; spotifyPremium?: boolean | null }) => request<{ user: User }>('PATCH', '/users/me', input),
   deleteMe: (confirm: { password?: string; confirmUsername?: string }) => request<void>('DELETE', '/users/me', confirm),
 
   // Gustos

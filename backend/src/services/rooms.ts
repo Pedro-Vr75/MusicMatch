@@ -102,7 +102,10 @@ export async function getRoomDetails(roomId: string, userId: string) {
   const room = await prisma.room.findUniqueOrThrow({
     where: { id: roomId },
     include: {
-      members: { include: { user: userSummary }, orderBy: { joinedAt: 'asc' } },
+      members: {
+        include: { user: { select: { id: true, username: true, spotifyPremium: true } } },
+        orderBy: { joinedAt: 'asc' },
+      },
       jamLinks: { include: { createdBy: userSummary }, orderBy: { createdAt: 'desc' }, take: 1 },
     },
   })

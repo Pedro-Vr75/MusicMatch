@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { errorText } from '../services/errors'
-import type { JamLink, JamMode } from '../types/api'
+import type { JamLink, JamMode, RoomMember } from '../types/api'
 
 const REQUIREMENTS: Record<JamMode, string> = {
   REMOTE: 'Cada uno en su casa: ambos participantes necesitan Spotify Premium para unirse a una Jam remota.',
@@ -11,6 +11,7 @@ const REQUIREMENTS: Record<JamMode, string> = {
 type Props = {
   jam: JamLink | null
   meId: string
+  members: RoomMember[]
   disabled: boolean
   onShare: (url: string, mode: JamMode) => Promise<unknown>
 }
@@ -19,10 +20,33 @@ type Props = {
  * Compartir una Jam de Spotify. MusicMatch no crea la Jam ni reproduce música:
  * el anfitrión la inicia en la app de Spotify, copia el enlace de invitación y lo pega aquí.
  */
-export function JamPanel({ jam, meId, disabled, onShare }: Props) {
+/** Aviso según lo que cada miembro marcó en su perfil. Devuelve null si no hay nada que avisar. */
+function premiumWarning(mode: JamMode, members: RoomMember[], meId: string): string | null {
+  const name = (m: RoomMember) => (m.id === meId ? 'tú' : m.username)
+  if (mode === 'PRESENTIAL') {
+    const me = members.find((m) => m.id === meId)
+    if (me?.spotifyPremium === false) return 'Marcaste que usas Spotify Free: otra persona con Premium tendrá que iniciar la Jam.'
+    return null
+  }
+  const free = members.filter((m) => m.spotifyPremium === false).map(name)
+  const unknown = members.filter((m) => m.spotifyPremium === null).map(name)
+  const parts: string[] = []
+  const plural = (list: string[], one: string, many: string) => (list.length === 1 ? one : many)
+  if (free.length) {
+    parts.push(
+      `${plural(free, 'No tiene', 'No tienen')} Premium: ${free.join(', ')}. ` +
+        `${plural(free, 'No podrá', 'No podrán')} unirse a una Jam remota.`,
+    )
+  }
+  if (unknown.length) parts.push(`${plural(unknown, 'No ha', 'No han')} indicado su plan: ${unknown.join(', ')}.`)
+  return parts.length ? parts.join(' ') : null
+}
+
+export function JamPanel({ jam, meId, members, disabled, onShare }: Props) {
   const [mode, setMode] = useState<JamMode>('REMOTE')
   const [url, setUrl] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const warning = premiumWarning(mode, members, meId)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -67,6 +91,7 @@ export function JamPanel({ jam, meId, disabled, onShare }: Props) {
         ))}
       </div>
       <p className="notice small">{REQUIREMENTS[mode]}</p>
+      {warning && <p className="notice-box notice-box--warning small">{warning}</p>}
 
       <ol className="small steps">
         <li>Abre Spotify, pon una canción y toca el icono de dispositivos o el menú «⋯».</li>

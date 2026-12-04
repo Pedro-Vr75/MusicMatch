@@ -2,35 +2,42 @@
 
 ## Producto base
 - [ ] Entrar con Spotify (cuenta creada automáticamente)
-- [ ] Registro/login/logout con correo como alternativa
+- [x] Registro/login/logout con correo como alternativa
 - [ ] Perfil editable
 - [ ] Gustos leídos de Spotify (top, recientes y Me gusta) y editables a mano
-- [ ] Match con método explicado
-- [ ] Crear sala
-- [ ] Unirse con código
-- [ ] Chat en tiempo real
-- [ ] Sugerencias de canciones
-- [ ] Votaciones
-- [ ] Compartir enlace oficial de Jam
+- [x] Match con método explicado
+- [x] Crear sala
+- [x] Unirse con código
+- [x] Chat en tiempo real
+- [x] Sugerencias de canciones
+- [x] Votaciones
+- [x] Compartir enlace oficial de Jam
 - [ ] Avisos correctos para Jam remota/presencial
 - [ ] PWA instalable
-- [ ] README de instalación local
+- [x] README de instalación local
 
 ## Seguridad
-- [ ] Contraseñas con hash seguro
-- [ ] Cookies de sesión configuradas
-- [ ] Validación en backend
-- [ ] Autorización por sala y recurso
-- [ ] Rate limiting
-- [ ] No secretos en GitHub
-- [ ] Eliminación de cuenta/datos
+- [x] Contraseñas con hash seguro
+- [x] Cookies de sesión configuradas
+- [x] Validación en backend
+- [x] Autorización por sala y recurso
+- [x] Rate limiting
+- [x] No secretos en GitHub
+- [x] Eliminación de cuenta/datos
 
 ## Pruebas
-- [ ] Dos usuarios simultáneos
+- [x] Dos usuarios simultáneos
 - [ ] Match con datos reales de Spotify de dos cuentas
-- [ ] Match y sala con cuentas de correo
-- [ ] Voto duplicado bloqueado
-- [ ] Usuario no miembro bloqueado
-- [ ] Integración Spotify deshabilitada sin romper la app
+- [x] Match y sala con cuentas de correo
+- [x] Voto duplicado bloqueado
+- [x] Usuario no miembro bloqueado
+- [x] Integración Spotify deshabilitada sin romper la app
 - [ ] Prueba Android
 - [ ] Prueba iOS/Safari si está disponible
+
+## Verificación (2 de diciembre de 2026)
+
+- `npm test`: 54 pruebas del backend pasan (auth, gustos, Match, salas, tiempo real, Spotify simulado).
+- `npm run typecheck`: backend y build del frontend sin errores.
+- Prueba en navegador con dos usuarios a la vez (escritorio y celular): registro con correo, gustos a mano, crear sala, entrar con el código en minúsculas, Match del 50 % calculado bien, chat, propuesta y voto en tiempo real.
+- Falta probar con cuentas reales de Spotify, en un Android y en un iPhone, y la instalación de la PWA.

@@ -74,3 +74,29 @@ describe('autenticación', () => {
     expect(login.status).toBe(401)
   })
 })
+
+describe('Spotify Premium declarado', () => {
+  it('empieza sin indicar y se puede marcar, desmarcar y dejar sin decir', async () => {
+    const { agent, user } = await signUp('ana')
+    expect(user.spotifyPremium).toBeNull()
+
+    for (const value of [true, false, null]) {
+      const res = await agent.patch('/api/users/me').send({ spotifyPremium: value })
+      expect(res.status).toBe(200)
+      expect(res.body.user.spotifyPremium).toBe(value)
+    }
+  })
+
+  it('rechaza valores que no son sí, no o sin decir', async () => {
+    const { agent } = await signUp('ana')
+    const res = await agent.patch('/api/users/me').send({ spotifyPremium: 'premium' })
+    expect(res.status).toBe(400)
+  })
+
+  it('cambiar el nombre no borra lo que marcó', async () => {
+    const { agent } = await signUp('ana')
+    await agent.patch('/api/users/me').send({ spotifyPremium: true })
+    const res = await agent.patch('/api/users/me').send({ username: 'ana_2' })
+    expect(res.body.user.spotifyPremium).toBe(true)
+  })
+})
